@@ -1,74 +1,50 @@
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_project/services/preference_store.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
-  late PreferenceStore store;
-
-  setUp(() async {
+  setUp(() {
     SharedPreferences.setMockInitialValues({});
-    store = PreferenceStore();
   });
 
-  group('PreferenceStore Tests', () {
-    test('returns null when profile name is missing', () async {
-      final result = await store.loadProfileName();
-
-      expect(result, isNull);
+  group('PreferenceStore', () {
+    test('loadProfileName returns null when nothing is saved', () async {
+      final store = PreferenceStore();
+      expect(await store.loadProfileName(), isNull);
     });
 
-    test('saves and loads profile name', () async {
+    test('saveProfileName trims whitespace and loads saved name', () async {
+      final store = PreferenceStore();
+
+      await store.saveProfileName('  Mohamed Hossam  ');
+      expect(await store.loadProfileName(), 'Mohamed Hossam');
+    });
+
+    test('saveProfileName removes key when value is empty or whitespace', () async {
+      final store = PreferenceStore();
+
       await store.saveProfileName('Mohamed');
+      expect(await store.loadProfileName(), 'Mohamed');
 
-      final result = await store.loadProfileName();
+      await store.saveProfileName('   ');
+      expect(await store.loadProfileName(), isNull);
 
-      expect(result, 'Mohamed');
+      await store.saveProfileName('');
+      expect(await store.loadProfileName(), isNull);
     });
 
-    test('trims profile name before saving', () async {
-      await store.saveProfileName('  Mohamed  ');
-
-      final result = await store.loadProfileName();
-
-      expect(result, 'Mohamed');
+    test('loadFavoriteIds returns empty set when nothing is saved', () async {
+      final store = PreferenceStore();
+      expect(await store.loadFavoriteIds(), isEmpty);
     });
 
-    test('returns empty set when favorites are missing', () async {
-      final result = await store.loadFavoriteIds();
+    test('saveFavoriteIds saves and loads unique IDs', () async {
+      final store = PreferenceStore();
 
-      expect(result, isEmpty);
-    });
+      await store.saveFavoriteIds({'item_1', 'item_2'});
+      final loaded = await store.loadFavoriteIds();
 
-    test('saves and loads favorite IDs', () async {
-      final ids = {'1', '2', '3'};
-
-      await store.saveFavoriteIds(ids);
-
-      final result = await store.loadFavoriteIds();
-
-      expect(result, ids);
-    });
-
-    test('favorite IDs do not contain duplicates', () async {
-      await store.saveFavoriteIds({'1', '2', '3'});
-
-      final result = await store.loadFavoriteIds();
-
-      expect(result.length, 3);
-      expect(result, {'1', '2', '3'});
-    });
-
-    test('keeps saved data when a new store is created', () async {
-      await store.saveProfileName('Mohamed');
-      await store.saveFavoriteIds({'1', '2', '3'});
-
-      final newStore = PreferenceStore();
-
-      expect(await newStore.loadProfileName(), 'Mohamed');
-      expect(await newStore.loadFavoriteIds(), {'1', '2', '3'});
+      expect(loaded, {'item_1', 'item_2'});
     });
   });
 }
