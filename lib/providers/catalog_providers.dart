@@ -1,35 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/catalog_item.dart';
-import '../models/catalog_page.dart';
 import '../services/catalog_service.dart';
 import '../utils/validators.dart';
 
-/// Provides the catalog service.
-/// This provider can be overridden during testing.
 final catalogServiceProvider = Provider<CatalogService>((ref) {
   final service = CatalogService();
-
   ref.onDispose(service.dispose);
-
   return service;
 });
 
-/// Provides a single catalog item by its ID.
 final catalogItemProvider =
     FutureProvider.family<CatalogItem, String>((ref, id) {
   final service = ref.watch(catalogServiceProvider);
-
   return service.fetchItem(id);
 });
 
-/// Main catalog controller provider.
 final catalogControllerProvider =
     AsyncNotifierProvider<CatalogController, CatalogState>(
   CatalogController.new,
 );
 
-/// Immutable state for catalog search and pagination.
 class CatalogState {
   const CatalogState({
     this.items = const [],
@@ -76,13 +67,11 @@ class CatalogState {
   static const Object _unset = Object();
 }
 
-/// Handles catalog loading, searching and pagination.
 class CatalogController extends AsyncNotifier<CatalogState> {
   int _requestId = 0;
   bool _isLoadingMore = false;
 
-  CatalogService get _service =>
-      ref.read(catalogServiceProvider);
+  CatalogService get _service => ref.read(catalogServiceProvider);
 
   @override
   Future<CatalogState> build() async {
@@ -95,9 +84,9 @@ class CatalogController extends AsyncNotifier<CatalogState> {
     );
   }
 
-  /// Searches the catalog using a validated query.
   Future<void> search(String query) async {
-    final validationError = validateSearchQuery(query);
+    final trimmedQuery = query.trim();
+    final validationError = validateSearchQuery(trimmedQuery);
 
     if (validationError != null) {
       final current = state.valueOrNull;
@@ -107,15 +96,11 @@ class CatalogController extends AsyncNotifier<CatalogState> {
           current.copyWith(searchError: validationError),
         );
       }
-
       return;
     }
 
-    final trimmedQuery = query.trim();
     final requestId = ++_requestId;
-
     _isLoadingMore = false;
-
     state = const AsyncLoading();
 
     try {
@@ -136,23 +121,18 @@ class CatalogController extends AsyncNotifier<CatalogState> {
       );
     } catch (error, stackTrace) {
       if (requestId != _requestId) return;
-
       state = AsyncError(error, stackTrace);
     }
   }
 
-  /// Loads the next page without duplicating existing items.
   Future<void> loadNextPage() async {
     final current = state.valueOrNull;
 
-    if (current == null ||
-        !current.hasMore ||
-        _isLoadingMore) {
+    if (current == null || !current.hasMore || _isLoadingMore) {
       return;
     }
 
     _isLoadingMore = true;
-
     final requestId = _requestId;
 
     state = AsyncData(
@@ -173,12 +153,9 @@ class CatalogController extends AsyncNotifier<CatalogState> {
       if (requestId != _requestId) return;
 
       final latest = state.valueOrNull;
-
       if (latest == null) return;
 
-      final existingIds = latest.items
-          .map((item) => item.id)
-          .toSet();
+      final existingIds = latest.items.map((item) => item.id).toSet();
 
       final newItems = result.items.where(
         (item) => existingIds.add(item.id),
@@ -216,14 +193,8 @@ class CatalogController extends AsyncNotifier<CatalogState> {
     }
   }
 
-  /// Retries the failed operation.
   Future<void> retry() async {
     final current = state.valueOrNull;
-
-    if (current?.loadMoreError != null) {
-      await loadNextPage();
-    } else {
-      await search(current?.query ?? '');
-    }
+    await search(current?.query ?? '');
   }
 }

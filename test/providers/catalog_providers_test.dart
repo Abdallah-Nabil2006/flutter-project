@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../lib/providers/catalog_providers.dart';
-import '../../lib/services/catalog_service.dart';
-import '../../lib/models/catalog_item.dart';
-import '../../lib/models/catalog_page.dart';
+import 'package:flutter_project/providers/catalog_providers.dart';
+import 'package:flutter_project/services/catalog_service.dart';
+import 'package:flutter_project/models/catalog_item.dart';
+import 'package:flutter_project/models/catalog_page.dart';
 
 class FakeCatalogService extends CatalogService {
   FakeCatalogService() : super();

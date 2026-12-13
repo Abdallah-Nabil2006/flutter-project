@@ -1,31 +1,30 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:flutter_project/providers/favorites_provider.dart';
 import 'package:flutter_project/providers/profile_provider.dart';
 import 'package:flutter_project/services/preference_store.dart';
 
 class FakePreferenceStore extends PreferenceStore {
-  Set<String> favoriteIds = {};
+  String? profileName;
   bool failLoading = false;
   bool failSaving = false;
 
   @override
-  Future<Set<String>> loadFavoriteIds() async {
+  Future<String?> loadProfileName() async {
     if (failLoading) {
-      throw Exception('Loading favorites failed');
+      throw Exception('Loading profile failed');
     }
 
-    return favoriteIds;
+    return profileName;
   }
 
   @override
-  Future<void> saveFavoriteIds(Set<String> ids) async {
+  Future<void> saveProfileName(String name) async {
     if (failSaving) {
-      throw Exception('Saving favorites failed');
+      throw Exception('Saving profile failed');
     }
 
-    favoriteIds = Set.from(ids);
+    profileName = name.trim();
   }
 }
 
@@ -47,102 +46,84 @@ void main() {
     container.dispose();
   });
 
-  test('loads saved favorites successfully', () async {
-    fakeStore.favoriteIds = {'item-1', 'item-2'};
+  test('loads saved profile name successfully', () async {
+    fakeStore.profileName = 'Ammar';
 
-    final result = await container.read(favoritesProvider.future);
+    final result = await container.read(profileProvider.future);
 
-    expect(result, {'item-1', 'item-2'});
+    expect(result.profileName, 'Ammar');
   });
 
-  test('returns empty set when there are no favorites', () async {
-    final result = await container.read(favoritesProvider.future);
+  test('returns null when there is no saved profile name', () async {
+    final result = await container.read(profileProvider.future);
 
-    expect(result, isEmpty);
+    expect(result.profileName, isNull);
   });
 
-  test('adds an item to favorites', () async {
-    await container.read(favoritesProvider.future);
+  test('saves profile name after trimming extra spaces', () async {
+    await container.read(profileProvider.future);
 
     await container
-        .read(favoritesProvider.notifier)
-        .toggleFavorite('item-1');
+        .read(profileProvider.notifier)
+        .saveProfileName('  Ammar Shouib  ');
 
     expect(
-      container.read(favoritesProvider).value,
-      {'item-1'},
+      container.read(profileProvider).value?.profileName,
+      'Ammar Shouib',
     );
 
-    expect(fakeStore.favoriteIds, {'item-1'});
+    expect(fakeStore.profileName, 'Ammar Shouib');
   });
 
-  test('removes an existing favorite', () async {
-    fakeStore.favoriteIds = {'item-1', 'item-2'};
-
-    await container.read(favoritesProvider.future);
+  test('rejects empty or whitespace-only profile names', () async {
+    await container.read(profileProvider.future);
 
     await container
-        .read(favoritesProvider.notifier)
-        .toggleFavorite('item-1');
+        .read(profileProvider.notifier)
+        .saveProfileName('   ');
 
-    expect(
-      container.read(favoritesProvider).value,
-      {'item-2'},
-    );
+    final result = container.read(profileProvider).value;
 
-    expect(fakeStore.favoriteIds, {'item-2'});
+    expect(result?.profileName, isNull);
+    expect(result?.saveError, isNotNull);
   });
 
-  test('does not duplicate favorite IDs', () async {
-    fakeStore.favoriteIds = {'item-1'};
+  test('preserves previous name when saving fails', () async {
+    fakeStore.profileName = 'Ammar';
 
-    await container.read(favoritesProvider.future);
-
-    await container
-        .read(favoritesProvider.notifier)
-        .toggleFavorite('item-2');
-
-    expect(
-      container.read(favoritesProvider).value!.length,
-      2,
-    );
-  });
-
-  test('preserves previous favorites when saving fails', () async {
-    fakeStore.favoriteIds = {'item-1'};
-
-    await container.read(favoritesProvider.future);
+    await container.read(profileProvider.future);
 
     fakeStore.failSaving = true;
 
     await container
-        .read(favoritesProvider.notifier)
-        .toggleFavorite('item-2');
+        .read(profileProvider.notifier)
+        .saveProfileName('New Name');
 
-    expect(
-      container.read(favoritesProvider).value,
-      {'item-1'},
-    );
+    final result = container.read(profileProvider).value;
+
+    expect(result?.profileName, 'Ammar');
+    expect(result?.saveError, isNotNull);
+    expect(result?.isSaving, false);
   });
 
-  test('retries loading favorites after failure', () async {
+  test('retries initialization successfully after loading failure', () async {
     fakeStore.failLoading = true;
 
     await expectLater(
-      container.read(favoritesProvider.future),
+      container.read(profileProvider.future),
       throwsException,
     );
 
     fakeStore.failLoading = false;
-    fakeStore.favoriteIds = {'item-1'};
+    fakeStore.profileName = 'Ammar';
 
     await container
-        .read(favoritesProvider.notifier)
-        .retry();
+        .read(profileProvider.notifier)
+        .retryInitialization();
 
     expect(
-      container.read(favoritesProvider).value,
-      {'item-1'},
+      container.read(profileProvider).value?.profileName,
+      'Ammar',
     );
   });
 }

@@ -3,17 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/preference_store.dart';
 import 'profile_provider.dart';
 
-/// Provides the favorites controller.
+// Provides reactive save-error state for the favorites UI.
+final favoritesSaveErrorProvider = StateProvider<String?>((ref) => null);
+
+// Provides the favorites controller.
 final favoritesProvider =
     AsyncNotifierProvider<FavoritesController, Set<String>>(
   FavoritesController.new,
 );
 
-/// Handles loading and updating favorite items.
+// Handles loading and updating favorite items.
 class FavoritesController extends AsyncNotifier<Set<String>> {
   bool _isSaving = false;
-
-  String? lastError;
 
   PreferenceStore get _store =>
       ref.read(preferenceStoreProvider);
@@ -21,16 +22,15 @@ class FavoritesController extends AsyncNotifier<Set<String>> {
   @override
   Future<Set<String>> build() async {
     final favoriteIds = await _store.loadFavoriteIds();
-
     return Set.unmodifiable(favoriteIds);
   }
 
-  /// Checks whether an item is a favorite.
+  // Checks whether an item is a favorite.
   bool isFavorite(String id) {
     return state.valueOrNull?.contains(id) ?? false;
   }
 
-  /// Adds or removes an item from favorites.
+  // Adds or removes favorite items.
   Future<void> toggleFavorite(String id) async {
     final current = state.valueOrNull;
 
@@ -39,7 +39,7 @@ class FavoritesController extends AsyncNotifier<Set<String>> {
     }
 
     _isSaving = true;
-    lastError = null;
+    ref.read(favoritesSaveErrorProvider.notifier).state = null;
 
     final updatedFavorites = Set<String>.from(current);
 
@@ -51,16 +51,16 @@ class FavoritesController extends AsyncNotifier<Set<String>> {
 
     try {
       await _store.saveFavoriteIds(updatedFavorites);
-
       state = AsyncData(Set.unmodifiable(updatedFavorites));
     } catch (_) {
-      lastError = 'Unable to update favorites. Please try again.';
+      ref.read(favoritesSaveErrorProvider.notifier).state =
+          'Unable to update favorites. Please try again.';
     } finally {
       _isSaving = false;
     }
   }
 
-  /// Reloads favorites from storage.
+  // Reloads favorites from storage.
   Future<void> retry() async {
     if (_isSaving) return;
 
@@ -69,7 +69,7 @@ class FavoritesController extends AsyncNotifier<Set<String>> {
     try {
       final favoriteIds = await _store.loadFavoriteIds();
 
-      lastError = null;
+      ref.read(favoritesSaveErrorProvider.notifier).state = null;
       state = AsyncData(Set.unmodifiable(favoriteIds));
     } catch (error, stackTrace) {
       state = AsyncError(error, stackTrace);
