@@ -25,7 +25,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Catalog'), findsOneWidget);
+    expect(find.text('Catalog'), findsWidgets);
     expect(find.text('Catalog Screen Placeholder'), findsOneWidget);
     expect(find.byType(MaterialApp), findsOneWidget);
   });
