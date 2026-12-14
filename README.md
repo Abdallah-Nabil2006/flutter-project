@@ -1,70 +1,34 @@
-# Flutter Final Project: Catalog Explorer
+# مشروع Flutter النهائي: مستكشف الكتالوج (Catalog Explorer)
 
-## Evidence boundary and planning assumptions
+## حدود التوثيق وافتراضات التخطيط (Evidence Boundary & Planning Assumptions)
 
-The repository currently contains only this README. It has no `pubspec.yaml`,
-Flutter source, tests, or course requirements handout. Therefore this plan does
-not claim to quote or verify the course's official mandatory requirements.
-It translates the requirements explicitly listed in the project request into
-acceptance criteria. Before implementation is considered course-compliant, the
-team must compare this checklist with the instructor's actual handout and add
-any missing criteria.
+يحتوي المستودع (Repository) مبدئيًا على ملف `README.md` هذا فقط، ولا يتضمن ملفات `pubspec.yaml` أو كود Flutter أو اختبارات أو ورقة المتطلبات الرسمية للمادة (Course Handout). بناءً على ذلك، فإن هذه الخطة لا تدّعي الاقتباس من المتطلبات الرسمية للمادة، بل تترجم المتطلبات المذكورة بوضوح في وصف المشروع إلى معايير قبول (Acceptance Criteria). قبل اعتبار التنفيذ مطابقًا تمامًا لمتطلبات المادة، يجب على الفريق مقارنة هذه القائمة مع ورقة المتطلبات الفعلية الخاصة بالمحاضر وإضافة أي معايير إضافية.
 
-The app is a small **Catalog Explorer**: a user completes a local profile,
-browses a paginated catalog from a real HTTP API, opens an item, and saves
-favorites locally. No particular API, endpoint, JSON format, credentials, or
-course rubric is asserted here. Issue #1 must choose and verify a suitable
-public API, then adapt it to the app-facing contract below. Do not commit
-secrets; use a public endpoint or a documented local `--dart-define` if the
-chosen service requires configuration.
+التطبيق هو مستكشف كتالوج (**Catalog Explorer**): يقوم المستخدم بإكمال ملفه الشخصي محليًا (Local Profile)، وتصفح كتالوج مقسم إلى صفحات (Paginated Catalog) من واجهة برمجة تطبيقات حقيقية (HTTP API)، وفتح تفاصيل أي عنصر، وحفظ المفضلة محليًا. لم يتم فرض API أو Endpoint أو شكل JSON معين هنا؛ بل يتولى **Issue #1** اختيار والتحقق من Public API مناسب وتكييفه مع العقود البرمجية (Contracts) الموضحة أدناه. يُمنع رفع أي بيانات سرية (Secrets/API Keys) في الكود؛ استخدم Endpoint عامًا أو `--dart-define` موثقًا محليًا إذا تطلبت الخدمة إعدادات خاصة.
 
-## Shared contracts and implementation rules
+---
 
-These contracts are the integration boundary for all six issues:
+## العقود المشتركة وقواعد التنفيذ (Shared Contracts & Implementation Rules)
 
-- `CatalogItem`: immutable item with `id`, `title`, `description`,
-  nullable `imageUrl`, and nullable `category`; parsed by `fromJson`.
-- `CatalogPage`: immutable `items`, `page`, and `hasMore`, normalized from the
-  selected API's verified pagination response.
-- `CatalogService`: `Future<CatalogPage> fetchPage({required int page,
-  String? query})` and `Future<CatalogItem> fetchItem(String id)`. It owns a
-  configured `Dio`, translates `DioException` into a typed, user-safe
-  `CatalogFailure`, and does not expose Dio to widgets. Choose an API that
-  supports catalog search and pagination, verify its response mapping, and
-  document that mapping alongside the service.
-- `PreferenceStore`: asynchronous profile-name read/write and favorite-ID
-  read/write backed by `shared_preferences`. Never persist credentials.
-- Route contract: `/startup`, `/setup`, `/catalog`, `/item/:id`, and
-  `/favorites`. Item details receive the item ID in the path and may receive a
-  `CatalogItem` in `extra` as an optimization; the detail screen must still
-  resolve by ID when `extra` is absent or invalid. `redirect` protects the
-  catalog and favorites until a profile is saved and sends an existing profile
-  past setup. Startup handles the asynchronous profile check without flashing
-  protected screens.
-- State contract: Riverpod owns catalog loading/pagination, profile, and
-  favorites logic. UI consumes provider state and exposes loading, empty,
-  error-with-retry, and loaded states as applicable; widgets do not call Dio or
-  SharedPreferences directly.
-- Shared quality bar: use Dart lowerCamelCase for variables/methods,
-  UpperCamelCase for types, and lower_snake_case filenames; prefer `const`
-  widgets, use `super.key`, keep state classes private (`_...State`), and
-  dispose every owned `TextEditingController`. Use null-safe, accessible
-  layouts with no overflow. Add focused tests for each new contract and run
-  `dart format`, `flutter analyze`, and the relevant `flutter test` targets
-  when the Flutter SDK is available.
+تمثل هذه العقود حدود التكامل (Integration Boundary) بين المهام الست (Issues #1–#6):
 
-## Issue #1 — App Foundation, Theme, Catalog Models & HTTP Service
+* **`CatalogItem`**: كائن غير قابل للتغيير (Immutable) يحتوي على `id`، `title`، `description`، و`imageUrl` و`category` (قابلة للقيمة الفارغة `nullable`)، ويتم تحليله عبر `fromJson`.
+* **`CatalogPage`**: كائن غير قابل للتغيير يحتوي على `items`، `page`، و`hasMore`، ومُوحّد بناءً على استجابة التصفح (Pagination) الموثقة من الـ API المختار.
+* **`CatalogService`**: يوفر الدوال `Future<CatalogPage> fetchPage({required int page, String? query})` و`Future<CatalogItem> fetchItem(String id)`. يمتلك نسخة مُهيأة من `Dio`، ويُترجم أخطاء `DioException` إلى كائن خطأ آمن ومفهوم للمستخدم (`CatalogFailure`)، ولا يكشف `Dio` للـ Widgets أبدًا. يجب اختيار API يدعم البحث والتقسيم إلى صفحات، والتحقق من شكل استجابته وتوثيقه بجانب الخدمة.
+* **`PreferenceStore`**: قراءة وكتابة اسم الملف الشخصي (Profile Name) ومعرّفات المفضلة (Favorite IDs) بشكل غير متزامن (Asynchronous) باستخدام `shared_preferences`. يُمنع تخزين أي بيانات اعتماد (Credentials).
+* **عقد المسارات (Route Contract)**: المسارات المعتمدة هي `/startup`، `/setup`، `/catalog`، `/item/:id`، و`/favorites`. تستقبل شاشة التفاصيل معرّف العنصر في المسار (`id`) وقد تستقبل كائن `CatalogItem` في `extra` لتحسين الأداء؛ ويجب أن تتمكن الشاشة من جلب العنصر عبر المعرّف في حال غياب `extra` أو عدم صلاحيته. يقوم `redirect` بحماية شاشات الكتالوج والمفضلة حتى يتم حفظ الملف الشخصي، ويُوجّه المستخدم صاحب الملف المحفوظ مباشرةً لتجاوز شاشة الإعداد. تتعامل شاشة `/startup` مع الفحص غير المتزامن للملف الشخصي دون إظهار الشاشات المحمية بشكل خاطئ.
+* **عقد إدارة الحالة (State Contract)**: تتولى مكتبة `flutter_riverpod` منطق تحميل الكتالوج والتصفح، والملف الشخصي، والمفضلة. تستهلك واجهة المستخدم (UI) حالة الـ Providers وتعرض حالات التحميل (Loading)، والفراغ (Empty)، والخطأ مع زر إعادة المحاولة (Error with Retry)، والبيانات المحملة (Loaded)؛ ولا تتصل الـ Widgets بـ `Dio` أو `SharedPreferences` مباشرةً.
+* **معايير الجودة المشتركة (Shared Quality Bar)**: الالتزام بتسميات Dart القياسية (`lowerCamelCase` للمتغيرات والدوال، `UpperCamelCase` للأنواع، و`lower_snake_case` لأسماء الملفات)؛ تفضيل استخدام `const`، واستخدام `super.key`، وإبقاء كلاسات الحالة خاصة (`_...State`)، والتخلص من كل `TextEditingController` عبر `dispose()`. استخدام تخطيطات متجاوبة وآمنة (Null-safe & Accessible) بدون أي تجاوز للحواف (No Overflow). إضافة اختبارات مركزة لكل عقد جديد وتشغيل `dart format` و`flutter analyze` و`flutter test`.
 
-**Owner role:** Foundation and data-contract developer.
+---
 
-**Objective and dependency chain:** Bootstrap the Flutter app in this
-README-only repository. Establish the app-facing catalog contracts, theme,
-asset registration, and a working Dio adapter for a verified real API with
-search and pagination. There is no previous issue to
-consume. Hand `CatalogItem`, `CatalogPage`, `CatalogService`, and the
-`AppTheme`/asset contract to Issue #2 and the later provider/UI issues.
+## Issue #1 — تأسيس التطبيق، الثيم، نماذج البيانات، وخدمة الشبكة (App Foundation, Theme, Catalog Models & HTTP Service)
 
-**Target files:**
+**الدور المسؤول (Owner Role):** مطور البنية التحتية وعقود البيانات (Foundation and data-contract developer).
+
+**الهدف وسلسلة الاعتمادية (Objective & Dependency Chain):** تهيئة مشروع Flutter في المستودع، وتأسيس عقود الكتالوج، والثيم (`AppTheme`)، وتسجيل الصور المحلية، وبناء محوّل `Dio` يعمل مع API حقيقي يدعم البحث والتقسيم إلى صفحات. لا يعتمد هذا الجزء على أي Issue سابق، ويُسلّم `CatalogItem`، `CatalogPage`، `CatalogService`، و`AppTheme`/الأصول إلى **Issue #2** وبقية المهام.
+
+**الملفات المستهدفة (Target Files):**
 
 ```text
 pubspec.yaml
@@ -80,17 +44,11 @@ test/models/catalog_item_test.dart
 test/services/catalog_service_test.dart
 ```
 
-**Requirements covered:** App foundation; `ThemeData`; registered local image
-for `Image.asset`; `dio` service; `DioException` handling; JSON `fromJson`;
-search and pagination mapping; focused model/service tests. These are
-request-derived acceptance criteria, not verified quotations from the absent
-course handout.
+**المتطلبات المغطاة (Requirements Covered):** تأسيس التطبيق؛ `ThemeData`؛ صورة محلية مسجلة لـ `Image.asset`؛ خدمة `dio`؛ معالجة `DioException`؛ تحليل `JSON fromJson`؛ ربط البحث والـ Pagination؛ اختبارات النماذج والخدمات.
 
-**Individual evaluation focus:** Explain the selected API's verified response
-shape, how it maps to the two models, how paging advances/stops, how Dio
-failures become safe errors, and where the base URL/configuration lives.
+**نقاط التقييم الفردي (Individual Evaluation Focus):** شرح شكل استجابة الـ API المختار، وكيفية ربطها بالنموذجين، وكيفية تقدم وتوقف الصفحات (`hasMore`)، وكيفية تحويل أخطاء Dio إلى أخطاء آمنة، ومكان حفظ إعدادات الرابط الأساسي (`Base URL`).
 
-**Copy-paste English execution prompt:**
+**برومبت التنفيذ الجاهز للنسخ (Copy-paste English Execution Prompt):**
 
 > In this repository, implement Issue #1 of the Catalog Explorer plan in
 > `README.md`. The repository currently has only a README; first inspect the
@@ -120,16 +78,15 @@ failures become safe errors, and where the base URL/configuration lives.
 > bar in the README. Run formatting, analysis, and targeted tests if the SDK
 > is available; report unavailable tooling rather than claiming success.
 
-## Issue #2 — Local Preferences & Input Validators
+---
 
-**Owner role:** Local persistence and validation developer.
+## Issue #2 — التخزين المحلي والتحقق من المدخلات (Local Preferences & Input Validators)
 
-**Objective and dependency chain:** Build on Issue #1's app foundation and
-contracts. Add asynchronous persistence and reusable validators without
-coupling storage to screens. Hand `PreferenceStore` and validator function
-contracts to Issue #3 and Issue #5.
+**الدور المسؤول (Owner Role):** مطور التخزين المحلي والتحقق (Local persistence and validation developer).
 
-**Target files:**
+**الهدف وسلسلة الاعتمادية (Objective & Dependency Chain):** البناء على أساس وعقود **Issue #1** لإضافة التخزين المحلي غير المتزامن ودوال التحقق القابلة لإعادة الاستخدام دون ربط التخزين بالشاشات. تسليم عقود `PreferenceStore` ودوال التحقق (`validators`) إلى **Issue #3** و**Issue #5**.
+
+**الملفات المستهدفة (Target Files):**
 
 ```text
 pubspec.yaml
@@ -139,14 +96,11 @@ test/services/preference_store_test.dart
 test/utils/validators_test.dart
 ```
 
-**Requirements covered:** `shared_preferences` persistence across app
-restarts; reusable form validation; no credentials in local storage.
+**المتطلبات المغطاة (Requirements Covered):** استمرارية البيانات عبر `shared_preferences` بعد إعادة تشغيل التطبيق؛ تحقق قابل لإعادة الاستخدام للنماذج؛ عدم تخزين أي بيانات سرية.
 
-**Individual evaluation focus:** Explain asynchronous initialization, the
-stable preference keys and value formats, how empty/missing values behave,
-and how validators return field-level error messages.
+**نقاط التقييم الفردي (Individual Evaluation Focus):** شرح التهيئة غير المتزامنة، والمفاتيح الثابتة وصيغ البيانات المخزنة، وكيفية التعامل مع القيم الفارغة أو المفقودة، وكيفية إرجاع رسائل الخطأ على مستوى الحقل.
 
-**Copy-paste English execution prompt:**
+**برومبت التنفيذ الجاهز للنسخ (Copy-paste English Execution Prompt):**
 
 > Implement Issue #2 of the Catalog Explorer plan from `README.md` on top of
 > Issue #1. Preserve all existing files and the README contracts. Add
@@ -167,17 +121,15 @@ and how validators return field-level error messages.
 > formatting, analysis, and targeted tests if available; do not claim
 > unsupported course requirements as verified.
 
-## Issue #3 — Riverpod State & Business Logic
+---
 
-**Owner role:** State-management developer.
+## Issue #3 — إدارة الحالة ومنطق الأعمال عبر Riverpod (Riverpod State & Business Logic)
 
-**Objective and dependency chain:** Consume Issue #1's `CatalogService` and
-Issue #2's `PreferenceStore`/validators. Add provider-owned catalog,
-pagination, profile, and favorite behavior with explicit async states and
-retry. Hand stable providers and actions to the router and screens in Issues
-#4–#6.
+**الدور المسؤول (Owner Role):** مطور إدارة الحالة (State-management developer).
 
-**Target files:**
+**الهدف وسلسلة الاعتمادية (Objective & Dependency Chain):** استهلاك `CatalogService` من **Issue #1** و`PreferenceStore`/دوال التحقق من **Issue #2**، وبناء متحكمات (Controllers/Notifiers) للكتالوج، والتصفح، والملف الشخصي، والمفضلة مع حالات غير متزامنة واضحة وإمكانية إعادة المحاولة (`retry`). تسليم الـ Providers والإجراءات المستقرة إلى المسارات والشاشات في **Issues #4–#6**.
+
+**الملفات المستهدفة (Target Files):**
 
 ```text
 pubspec.yaml
@@ -189,15 +141,11 @@ test/providers/profile_provider_test.dart
 test/providers/favorites_provider_test.dart
 ```
 
-**Requirements covered:** Strongly recommended `flutter_riverpod`;
-business logic outside UI; loading, empty, error, retry, and pagination states;
-profile/favorites state synchronized with persistence.
+**المتطلبات المغطاة (Requirements Covered):** استخدام `flutter_riverpod`؛ عزل منطق الأعمال عن الواجهة؛ حالات التحميل، الفراغ، الخطأ، إعادة المحاولة، وتحميل المزيد من الصفحات؛ مزامنة حالة الملف الشخصي والمفضلة مع التخزين المحلي.
 
-**Individual evaluation focus:** Explain provider dependencies, state
-transitions, how retry and load-more work, and how optimistic/persisted
-favorite updates recover from storage errors.
+**نقاط التقييم الفردي (Individual Evaluation Focus):** شرح اعتماديات الـ Providers، وتحولات الحالة (State Transitions)، وآلية عمل `retry` و`loadMore`، وكيفية تعافي تحديثات المفضلة من أخطاء التخزين.
 
-**Copy-paste English execution prompt:**
+**برومبت التنفيذ الجاهز للنسخ (Copy-paste English Execution Prompt):**
 
 > Implement Issue #3 of the Catalog Explorer plan in `README.md`, building
 > only on Issues #1 and #2. Add `flutter_riverpod` and implement the exact
@@ -219,17 +167,15 @@ favorite updates recover from storage errors.
 > classes, and disposed controllers. Run formatting, analysis, and the
 > focused tests if tools are available.
 
-## Issue #4 — GoRouter, Redirect Guards, Data Passing & App Shell
+---
 
-**Owner role:** Navigation and application-shell developer.
+## Issue #4 — التوجيه، حراس المسارات، تمرير البيانات، وهيكل التطبيق (GoRouter, Redirect Guards, Data Passing & App Shell)
 
-**Objective and dependency chain:** Consume Issue #3's profile provider and
-stable state contracts. Implement typed route construction, redirects that
-wait for profile initialization, route data passing/fallback lookup, and a
-shared shell. Hand route names/locations and navigation helpers to Issues
-#5–#6.
+**الدور المسؤول (Owner Role):** مطور التنقل وهيكل التطبيق (Navigation and application-shell developer).
 
-**Target files:**
+**الهدف وسلسلة الاعتمادية (Objective & Dependency Chain):** استهلاك `profileProvider` وعقود الحالة من **Issue #3**، وبناء نظام المسارات، وحراس التوجيه (`redirect`) التي تنتظر تهيئة الملف الشخصي، وتمرير البيانات بين الشاشات مع دعم الجلب الاحتياطي بالمعرّف، وهيكل التنقل المشترك (`AppShell`). تسليم المسارات ومساعدات التنقل إلى **Issues #5–#6**.
+
+**الملفات المستهدفة (Target Files):**
 
 ```text
 pubspec.yaml
@@ -239,15 +185,11 @@ lib/widgets/app_shell.dart
 test/router/app_router_test.dart
 ```
 
-**Requirements covered:** `go_router`; `redirect` route guard; item ID path
-and optional item data passing; safe startup while persisted profile loads;
-shared app shell.
+**المتطلبات المغطاة (Requirements Covered):** `go_router`؛ حارس المسارات `redirect`؛ تمرير معرّف العنصر في المسار وبيانات العنصر الاختيارية في `extra`؛ شاشة بداية آمنة أثناء تحميل الملف الشخصي؛ هيكل تنقل مشترك.
 
-**Individual evaluation focus:** Explain route matching, redirect decisions
-for loading/profile-present/profile-absent states, path/extra data behavior,
-and deep-link fallback when no extra is passed.
+**نقاط التقييم الفردي (Individual Evaluation Focus):** شرح مطابقة المسارات، وقرارات `redirect` لحالات التحميل/وجود الملف الشخصي/غيابه، وسلوك `path`/`extra`، والـ Deep-link fallback عند غياب `extra`.
 
-**Copy-paste English execution prompt:**
+**برومبت التنفيذ الجاهز للنسخ (Copy-paste English Execution Prompt):**
 
 > Implement Issue #4 of the Catalog Explorer plan in `README.md` on top of
 > Issues #1–#3. Add `go_router` and create `lib/router/app_router.dart`,
@@ -273,32 +215,26 @@ and deep-link fallback when no extra is passed.
 > disposed controllers). Run formatting, analysis, and targeted tests if
 > available.
 
-## Issue #5 — Profile Setup Form & Validation
+---
 
-**Owner role:** Forms and user-input developer.
+## Issue #5 — نموذج إعداد الملف الشخصي والتحقق من الإدخال (Profile Setup Form & Validation)
 
-**Objective and dependency chain:** Consume Issue #2's validators and
-`PreferenceStore`, Issue #3's profile actions, and Issue #4's `/setup` route.
-Implement the first-run profile form and successful handoff into the guarded
-catalog. Issue #6 consumes the saved profile and must use the route/provider
-contracts unchanged.
+**الدور المسؤول (Owner Role):** مطور النماذج ومدخلات المستخدم (Forms and user-input developer).
 
-**Target files:**
+**الهدف وسلسلة الاعتمادية (Objective & Dependency Chain):** استهلاك دوال التحقق و`PreferenceStore` من **Issue #2**، وإجراءات الملف الشخصي من **Issue #3**، ومسار `/setup` من **Issue #4**. تنفيذ شاشة إعداد الملف الشخصي لأول مرة والانتقال الآمن إلى الكتالوج المحمي. يستهلك **Issue #6** الملف الشخصي المحفوظ بنفس العقود دون تعديل.
+
+**الملفات المستهدفة (Target Files):**
 
 ```text
 lib/screens/setup_screen.dart
 test/screens/setup_screen_test.dart
 ```
 
-**Requirements covered:** `Form`, `TextFormField`,
-`GlobalKey<FormState>`, reusable validation, controller disposal, persistence
-across restart, guarded route transition.
+**المتطلبات المغطاة (Requirements Covered):** `Form`، `TextFormField`، `GlobalKey<FormState>`، التحقق القابل لإعادة الاستخدام، التخلص من الكنترولرز (`dispose`)، استمرارية البيانات بعد إعادة التشغيل، والانتقال المحمي عبر المسارات.
 
-**Individual evaluation focus:** Explain the form key and validator contract,
-controller lifecycle, async save/error behavior, and how route guard state
-updates after a valid submission.
+**نقاط التقييم الفردي (Individual Evaluation Focus):** شرح مفتاح النموذج (`FormKey`) وعقد التحقق، ودورة حياة الكنترولر، وسلوك الحفظ غير المتزامن والأخطاء، وكيفية تحديث حالة حارس المسارات بعد الحفظ الناجح.
 
-**Copy-paste English execution prompt:**
+**برومبت التنفيذ الجاهز للنسخ (Copy-paste English Execution Prompt):**
 
 > Implement Issue #5 of the Catalog Explorer plan in `README.md` on top of
 > Issues #1–#4. Create `lib/screens/setup_screen.dart` and its focused widget
@@ -316,17 +252,15 @@ updates after a valid submission.
 > state classes, Dart naming conventions, and no overflow. Run formatting,
 > analysis, and targeted tests if available.
 
-## Issue #6 — Catalog, Details, Favorites & Responsive UI
+---
 
-**Owner role:** Catalog experience and responsive-UI developer.
+## Issue #6 — شاشات الكتالوج، التفاصيل، المفضلة، والواجهة المتجاوبة (Catalog, Details, Favorites & Responsive UI)
 
-**Objective and dependency chain:** Integrate the completed contracts from
-Issues #1–#5. Deliver the user-facing catalog, details, search, favorites,
-loading/empty/error/retry states, responsive layouts, and registered local
-image fallback. This issue is the final integration owner; it must not
-replace prior service, provider, storage, or routing contracts.
+**الدور المسؤول (Owner Role):** مطور تجربة الكتالوج والواجهات المتجاوبة (Catalog experience and responsive-UI developer).
 
-**Target files:**
+**الهدف وسلسلة الاعتمادية (Objective & Dependency Chain):** دمج العقود المكتملة من **Issues #1–#5**، وتقديم شاشات الكتالوج، والتفاصيل، والبحث، والمفضلة، وحالات التحميل/الفراغ/الخطأ/إعادة المحاولة، والتخطيطات المتجاوبة، والصورة المحلية الاحتياطية. يُعد هذا الجزء المسؤول النهائي عن التكامل ولا يجوز له استبدال عقود الخدمات أو الـ Providers أو التخزين أو المسارات السابقة.
+
+**الملفات المستهدفة (Target Files):**
 
 ```text
 lib/screens/catalog_screen.dart
@@ -339,18 +273,11 @@ test/screens/item_details_screen_test.dart
 test/screens/favorites_screen_test.dart
 ```
 
-**Requirements covered:** Functional listing/details/favorites; `Row`,
-`Column`, `Stack`, `ListView.builder`, `GridView`; responsive no-overflow
-layouts; provider loading/empty/error/retry; search validation; details route
-data passing/fallback; local favorite persistence; `ThemeData`; registered
-`Image.asset` fallback.
+**المتطلبات المغطاة (Requirements Covered):** القوائم والتفاصيل والمفضلة الوظيفية؛ `Row`، `Column`، `Stack`، `ListView.builder`، `GridView`؛ تخطيطات متجاوبة بدون Overflow؛ حالات التحميل/الفراغ/الخطأ/إعادة المحاولة؛ التحقق من البحث؛ تمرير البيانات والـ Fallback في التفاصيل؛ حفظ المفضلة محليًا؛ `ThemeData`؛ والصورة المحلية الاحتياطية `Image.asset`.
 
-**Individual evaluation focus:** Explain how screen states follow provider
-state, how pagination/search/favorites work end-to-end, how list/grid
-breakpoints avoid overflow, and how detail navigation works with and without
-route `extra`.
+**نقاط التقييم الفردي (Individual Evaluation Focus):** شرح كيفية تفاعل حالات الشاشات مع حالة الـ Provider، وآلية عمل البحث والـ Pagination والمفضلة بالكامل، وكيفية تجنب الـ Overflow في نقاط التوقف (Breakpoints) بين القائمة والشبكة، وآلية عمل التنقل للتفاصيل مع أو بدون `extra`.
 
-**Copy-paste English execution prompt:**
+**برومبت التنفيذ الجاهز للنسخ (Copy-paste English Execution Prompt):**
 
 > Implement Issue #6 of the Catalog Explorer plan in `README.md` on top of
 > Issues #1–#5. Create all Issue #6 target files and integrate only through
@@ -373,23 +300,31 @@ route `extra`.
 > formatting, `flutter analyze`, and focused tests; fix issues introduced by
 > this change and report any unavailable tooling honestly.
 
-## Handoff & Verification Matrix
+---
 
-| Handoff | Contract passed forward | End-to-end verification |
-|---|---|---|
-| Issue #1 → #2 | Flutter app, `CatalogItem`, `CatalogPage`, `CatalogService`, theme and registered placeholder asset | `flutter pub get`; model/service tests confirm verified API mapping, pagination behavior, and Dio failure handling |
-| Issue #2 → #3 | `PreferenceStore` profile/favorite methods and reusable validators | Persistence tests cover missing values, writes/readbacks, and validator boundary inputs |
-| Issue #3 → #4 | Stable Riverpod profile, catalog, and favorites providers/actions | Provider tests cover loading, success, empty, error, retry, pagination, and persisted favorites |
-| Issue #4 → #5 | `/setup` route, `redirect`, shell, async startup/profile guard | Router tests cover startup loading, no-profile setup, saved-profile catalog redirect, and no redirect loop |
-| Issue #5 → #6 | Validated setup form saves profile via provider; redirect observes it | Widget tests verify blank input rejected, valid save persists, failures recover, and profile now enters catalog |
-| Issue #6 → final | Listing/detail/favorites screens consume all established contracts | Widget tests cover loading/empty/error/retry, pagination, responsive list/grid, route ID with/without `extra`, image fallback, and persistent favorite toggle |
+## مصفوفة التسليم والتحقق (Handoff & Verification Matrix)
 
-Before calling the project complete, compare the actual instructor handout
-against the acceptance criteria above (the handout is absent from this
-repository), confirm all six issue owners can explain their contribution,
-then run `dart format --set-exit-if-changed lib test`, `flutter analyze`, and
-`flutter test`. Manually verify the full path: fresh install → `/startup` →
-valid `/setup` submission → paginated catalog → item details from both a card
-tap and an ID-only route → favorite/unfavorite → app restart → favorite and
-profile still present. Also verify the selected public API is available and
-its response mapping matches the documented service contract.
+| التسليم (Handoff) | العقد المُسلّم للمرحلة التالية | التحقق الشامل (End-to-End Verification) |
+| :--- | :--- | :--- |
+| **Issue #1 → #2** | تطبيق Flutter، `CatalogItem`، `CatalogPage`، `CatalogService`، الثيم، والصورة المحلية المسجلة | تشغيل `flutter pub get`؛ اختبارات النماذج والخدمات تؤكد ربط الـ API، وسلوك الـ Pagination، ومعالجة أخطاء Dio |
+| **Issue #2 → #3** | دوال `PreferenceStore` للملف الشخصي والمفضلة ودوال التحقق القابلة لإعادة الاستخدام | اختبارات التخزين تغطي القيم المفقودة، والكتابة والقراءة، والحدود القصوى لدوال التحقق |
+| **Issue #3 → #4** | Providers وإجراءات مستقرة للملف الشخصي والكتالوج والمفضلة عبر Riverpod | اختبارات الـ Providers تغطي التحميل، النجاح، الفراغ، الخطأ، إعادة المحاولة، الـ Pagination، وحفظ المفضلة |
+| **Issue #4 → #5** | مسار `/setup`، و`redirect`، وهيكل `AppShell`، وحارس التحميل غير المتزامن | اختبارات المسارات تغطي التحميل عند البدء، التوجيه لـ `/setup` عند غياب الملف، والتوجيه لـ `/catalog` عند وجوده دون حلقات تكرار |
+| **Issue #5 → #6** | نموذج إعداد متحقق منه يحفظ الملف الشخصي عبر الـ Provider ويستجيب له الـ `redirect` | اختبارات الواجهة تؤكد رفض المدخلات الفارغة، وحفظ البيانات الصحيحة، والتعافي من الأخطاء، والدخول للكتالوج |
+| **Issue #6 → النهائي** | شاشات القائمة والتفاصيل والمفضلة تستهلك جميع العقود المعتمدة | اختبارات الواجهة تغطي حالات التحميل/الفراغ/الخطأ/إعادة المحاولة، التجاوب بين List/Grid، المسارات مع/بدون `extra`، الصورة الاحتياطية، وتبديل المفضلة |
+
+---
+
+## قائمة الفحص النهائية قبل التسليم (Final Verification Checklist)
+
+1. مقارنة ورقة متطلبات المحاضر الفعلية مع معايير القبول أعلاه للتأكد من استيفاء جميع الشروط.
+2. التأكد من قدرة كل عضو من أعضاء الفريق الستة على شرح الجزء الخاص به وتعديله عند الطلب.
+3. تشغيل الأوامر التالية والتأكد من نجاحها دون أخطاء:
+   ```bash
+   dart format --set-exit-if-changed lib test
+   flutter analyze
+   flutter test
+   ```
+4. **التحقق اليدوي الكامل (Manual End-to-End Flow):**
+   * تشغيل التطبيق لأول مرة (Fresh Install) ← شاشة `/startup` ← إدخال اسم صحيح في `/setup` ← تصفح الكتالوج المقسم إلى صفحات ← فتح تفاصيل عنصر من البطاقة ومباشرةً عبر المعرّف (`/item/:id`) ← إضافة/إزالة من المفضلة ← إغلاق التطبيق وإعادة فتحه ← التأكد من بقاء الاسم والمفضلة محفوظين.
+   * التأكد من أن الـ Public API المختار متاح وأن ربط الاستجابة يطابق عقد الخدمة الموثق.
