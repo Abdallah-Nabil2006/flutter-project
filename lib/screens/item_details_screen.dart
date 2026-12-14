@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/catalog_item.dart';
 import '../providers/catalog_providers.dart';
+import '../services/catalog_service.dart';
 
 class ItemDetailsScreen extends ConsumerWidget {
   const ItemDetailsScreen({
@@ -12,6 +13,13 @@ class ItemDetailsScreen extends ConsumerWidget {
 
   final String itemId;
   final CatalogItem? initialItem;
+
+  String _friendlyErrorMessage(Object error) {
+    if (error is CatalogFailure) {
+      return error.message;
+    }
+    return 'Unable to load item details. Please try again.';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,16 +36,22 @@ class ItemDetailsScreen extends ConsumerWidget {
       error: (err, _) => Scaffold(
         appBar: AppBar(title: const Text('Item Details')),
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Error loading item: $err'),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () => ref.invalidate(catalogItemProvider(itemId)),
-                child: const Text('Retry'),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _friendlyErrorMessage(err),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () => ref.invalidate(catalogItemProvider(itemId)),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -37,12 +37,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final profileAsync = ref.read(profileProvider);
       final location = state.matchedLocation;
 
-      if (profileAsync.isLoading || profileAsync.hasError) {
-        return location == '/startup' ? null : '/startup';
-      }
-
       final profileName = profileAsync.valueOrNull?.profileName?.trim();
       final hasProfile = profileName != null && profileName.isNotEmpty;
+
+      if (profileAsync.isLoading || profileAsync.hasError) {
+        if (hasProfile &&
+            location != '/' &&
+            location != '/startup' &&
+            location != '/setup') {
+          return null;
+        }
+        return location == '/startup' ? null : '/startup';
+      }
 
       if (!hasProfile) {
         return location == '/setup' ? null : '/setup';
