@@ -11,6 +11,7 @@ import 'package:flutter_project/screens/favorites_screen.dart';
 import 'package:flutter_project/screens/item_details_screen.dart';
 import 'package:flutter_project/screens/setup_screen.dart';
 import 'package:flutter_project/screens/startup_screen.dart';
+import 'package:flutter_project/services/catalog_service.dart';
 import 'package:flutter_project/widgets/app_shell.dart';
 
 class _TestProfileController extends ProfileController {
@@ -60,6 +61,34 @@ void main() {
     expect(find.byType(CatalogScreen), findsNothing);
   });
 
+  testWidgets('Reloading a loaded profile keeps the current stable route',
+      (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        profileProvider.overrideWith(
+          () => _TestProfileController(
+            () async => const ProfileState(profileName: 'Khaled'),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(buildTestApp(container));
+    await tester.pumpAndSettle();
+    container.read(appRouterProvider).go('/favorites');
+    await tester.pumpAndSettle();
+    expect(find.byType(FavoritesScreen), findsOneWidget);
+
+    final profile = container.read(profileProvider);
+    container.read(profileProvider.notifier).state =
+        const AsyncLoading<ProfileState>().copyWithPrevious(profile);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FavoritesScreen), findsOneWidget);
+    expect(find.byType(StartupScreen), findsNothing);
+  });
+
   testWidgets('Error state stays on /startup and allows retry', (tester) async {
     var shouldFail = true;
     final container = ProviderContainer(
@@ -89,32 +118,36 @@ void main() {
     expect(find.byType(CatalogScreen), findsOneWidget);
   });
 
-  testWidgets('No profile redirects all protected routes to /setup',
+  for (final profileName in <String?>[null, '', '   ']) {
+    testWidgets(
+      'Profile name "$profileName" redirects protected routes to /setup',
       (tester) async {
-    final container = ProviderContainer(
-      overrides: [
-        profileProvider.overrideWith(
-          () => _TestProfileController(
-            () async => const ProfileState(profileName: null),
-          ),
-        ),
-      ],
+        final container = ProviderContainer(
+          overrides: [
+            profileProvider.overrideWith(
+              () => _TestProfileController(
+                () async => ProfileState(profileName: profileName),
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(buildTestApp(container));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SetupScreen), findsOneWidget);
+
+        container.read(appRouterProvider).go('/favorites');
+        await tester.pumpAndSettle();
+        expect(find.byType(SetupScreen), findsOneWidget);
+
+        container.read(appRouterProvider).go('/item/42');
+        await tester.pumpAndSettle();
+        expect(find.byType(SetupScreen), findsOneWidget);
+      },
     );
-    addTearDown(container.dispose);
-
-    await tester.pumpWidget(buildTestApp(container));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SetupScreen), findsOneWidget);
-
-    container.read(appRouterProvider).go('/favorites');
-    await tester.pumpAndSettle();
-    expect(find.byType(SetupScreen), findsOneWidget);
-
-    container.read(appRouterProvider).go('/item/42');
-    await tester.pumpAndSettle();
-    expect(find.byType(SetupScreen), findsOneWidget);
-  });
+  }
 
   testWidgets(
       'Profile present redirects / and /setup to /catalog and supports shell navigation',
@@ -182,9 +215,64 @@ void main() {
     expect(find.byType(ItemDetailsScreen), findsOneWidget);
     expect(find.text('Extra Item Title'), findsWidgets);
 
-    container.read(appRouterProvider).go('/item/99');
+    container.read(appRouterProvider).go('/item/99', extra: extraItem);
     await tester.pumpAndSettle();
     expect(find.byType(ItemDetailsScreen), findsOneWidget);
     expect(find.text('Fetched Item Title'), findsWidgets);
+  });
+
+  testWidgets('Item errors show a safe message and retain the retry action',
+      (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        profileProvider.overrideWith(
+          () => _TestProfileController(
+            () async => const ProfileState(profileName: 'Khaled'),
+          ),
+        ),
+        catalogItemProvider('error').overrideWith((ref) async {
+          throw Exception('Internal database details');
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(buildTestApp(container));
+    await tester.pumpAndSettle();
+    container.read(appRouterProvider).go('/item/error');
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Unable to load item details. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Internal database details'), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
+  testWidgets('Item errors show the safe CatalogFailure message',
+      (tester) async {
+    const safeMessage = 'The catalog service encountered an error.';
+    final container = ProviderContainer(
+      overrides: [
+        profileProvider.overrideWith(
+          () => _TestProfileController(
+            () async => const ProfileState(profileName: 'Khaled'),
+          ),
+        ),
+        catalogItemProvider('failure').overrideWith((ref) async {
+          throw const CatalogFailure.server(message: safeMessage);
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(buildTestApp(container));
+    await tester.pumpAndSettle();
+    container.read(appRouterProvider).go('/item/failure');
+    await tester.pumpAndSettle();
+
+    expect(find.text(safeMessage), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
   });
 }
