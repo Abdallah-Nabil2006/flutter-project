@@ -5,7 +5,6 @@ import '../core/config/app_config.dart';
 import '../models/catalog_item.dart';
 import '../providers/catalog_providers.dart';
 import '../providers/favorites_provider.dart';
-import '../services/catalog_service.dart';
 import '../widgets/catalog_state_view.dart';
 
 class ItemDetailsScreen extends ConsumerWidget {
@@ -59,6 +58,7 @@ class ItemDetailsScreen extends ConsumerWidget {
     final isFavorite = favorites.valueOrNull?.contains(item.id) ?? false;
     final theme = Theme.of(context);
     final imageUrl = item.imageUrl;
+    final category = item.category;
 
     return Scaffold(
       appBar: AppBar(
@@ -66,7 +66,7 @@ class ItemDetailsScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
-            onPressed: favorites.isLoading
+            onPressed: !favorites.hasValue
                 ? null
                 : () => ref
                     .read(favoritesProvider.notifier)
@@ -83,7 +83,10 @@ class ItemDetailsScreen extends ConsumerWidget {
             child: AspectRatio(
               aspectRatio: 16 / 10,
               child: imageUrl == null || imageUrl.isEmpty
-                  ? Image.asset(AppConfig.placeholderAssetPath, fit: BoxFit.cover)
+                  ? Image.asset(
+                      AppConfig.placeholderAssetPath,
+                      fit: BoxFit.cover,
+                    )
                   : Image.network(
                       imageUrl,
                       fit: BoxFit.cover,
@@ -96,11 +99,15 @@ class ItemDetailsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
           Text(item.title, style: theme.textTheme.headlineSmall),
-          if (item.category case final category?) ...[
+          if (category != null) ...[
             const SizedBox(height: 8),
             Chip(
               avatar: const Icon(Icons.category_outlined, size: 18),
-              label: Text(category, maxLines: 1, overflow: TextOverflow.ellipsis),
+              label: Text(
+                category,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
           const SizedBox(height: 12),

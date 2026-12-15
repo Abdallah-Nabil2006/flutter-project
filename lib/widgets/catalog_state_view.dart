@@ -28,7 +28,7 @@ class CatalogStateView extends StatelessWidget {
 
     if (error != null) {
       final message = error is CatalogFailure
-          ? error!.message
+          ? error.message
           : 'Something went wrong. Please try again.';
       return Center(
         child: Padding(

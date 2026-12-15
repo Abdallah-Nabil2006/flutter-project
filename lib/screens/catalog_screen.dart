@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/catalog_item.dart';
 import '../providers/catalog_providers.dart';
 import '../utils/validators.dart';
 import '../widgets/catalog_item_card.dart';

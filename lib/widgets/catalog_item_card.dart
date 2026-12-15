@@ -84,11 +84,12 @@ class CatalogItemCard extends StatelessWidget {
   }
 
   Widget _itemInformation(ThemeData theme) {
+    final category = item.category;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (item.category case final category?) ...[
+        if (category != null) ...[
           Text(
             category,
             maxLines: 1,
