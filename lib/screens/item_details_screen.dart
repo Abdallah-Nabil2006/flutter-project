@@ -8,11 +8,7 @@ import '../providers/favorites_provider.dart';
 import '../services/catalog_service.dart';
 
 class ItemDetailsScreen extends ConsumerWidget {
-  const ItemDetailsScreen({
-    super.key,
-    required this.itemId,
-    this.initialItem,
-  });
+  const ItemDetailsScreen({super.key, required this.itemId, this.initialItem});
 
   final String itemId;
   final CatalogItem? initialItem;
@@ -133,8 +129,9 @@ class ItemDetailsScreen extends ConsumerWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                backgroundColor:
-                    theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                backgroundColor: theme.colorScheme.primaryContainer.withValues(
+                  alpha: 0.5,
+                ),
               ),
               const SizedBox(height: 12),
             ],

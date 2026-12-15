@@ -6,12 +6,7 @@ import '../models/catalog_item.dart';
 import '../models/catalog_page.dart';
 
 /// Categories of failures surfaced by [CatalogService].
-enum CatalogFailureType {
-  connectivity,
-  server,
-  invalidResponse,
-  cancelled,
-}
+enum CatalogFailureType { connectivity, server, invalidResponse, cancelled }
 
 /// Typed, user-safe failure returned when catalog requests fail.
 @immutable
@@ -24,8 +19,7 @@ class CatalogFailure implements Exception {
   });
 
   const CatalogFailure.connectivity({
-    String message =
-        'Unable to reach the catalog. Please check your internet connection and try again.',
+    String message = 'Unable to reach the catalog. Please check your internet connection and try again.',
     Object? cause,
   }) : this(
          type: CatalogFailureType.connectivity,
@@ -57,11 +51,7 @@ class CatalogFailure implements Exception {
   const CatalogFailure.cancelled({
     String message = 'The catalog request was cancelled.',
     Object? cause,
-  }) : this(
-         type: CatalogFailureType.cancelled,
-         message: message,
-         cause: cause,
-       );
+  }) : this(type: CatalogFailureType.cancelled, message: message, cause: cause);
 
   final CatalogFailureType type;
   final String message;
@@ -70,8 +60,7 @@ class CatalogFailure implements Exception {
 
   bool get isConnectivity => type == CatalogFailureType.connectivity;
   bool get isServer => type == CatalogFailureType.server;
-  bool get isNotFound =>
-      type == CatalogFailureType.server && statusCode == 404;
+  bool get isNotFound => type == CatalogFailureType.server && statusCode == 404;
 
   @override
   bool operator ==(Object other) {
@@ -118,35 +107,28 @@ class CatalogFailure implements Exception {
 /// All [Dio] networking and [DioException] handling stays encapsulated inside
 /// this service; UI widgets must never import or invoke [Dio] directly.
 class CatalogService {
-  CatalogService({
-    Dio? dio,
-    int pageSize = AppConfig.defaultPageSize,
-  }) : assert(pageSize > 0, 'pageSize must be positive'),
-       _pageSize = pageSize,
-       _ownsDio = dio == null,
-       _dio =
-           dio ??
-           Dio(
-             BaseOptions(
-               baseUrl: AppConfig.apiBaseUrl,
-               connectTimeout: AppConfig.connectTimeout,
-               receiveTimeout: AppConfig.receiveTimeout,
-               sendTimeout: AppConfig.sendTimeout,
-               headers: const <String, String>{
-                 'Accept': 'application/json',
-               },
-             ),
-           );
+  CatalogService({Dio? dio, int pageSize = AppConfig.defaultPageSize})
+    : assert(pageSize > 0, 'pageSize must be positive'),
+      _pageSize = pageSize,
+      _ownsDio = dio == null,
+      _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              baseUrl: AppConfig.apiBaseUrl,
+              connectTimeout: AppConfig.connectTimeout,
+              receiveTimeout: AppConfig.receiveTimeout,
+              sendTimeout: AppConfig.sendTimeout,
+              headers: const <String, String>{'Accept': 'application/json'},
+            ),
+          );
 
   final Dio _dio;
   final int _pageSize;
   final bool _ownsDio;
 
   /// Fetches a 1-based [page] of catalog items, optionally filtered by [query].
-  Future<CatalogPage> fetchPage({
-    required int page,
-    String? query,
-  }) async {
+  Future<CatalogPage> fetchPage({required int page, String? query}) async {
     if (page < 1) {
       throw ArgumentError.value(page, 'page', 'Page must be 1 or greater.');
     }
@@ -170,11 +152,7 @@ class CatalogService {
         queryParameters: queryParameters,
       );
       final json = _requireJsonMap(response.data);
-      return CatalogPage.fromJson(
-        json,
-        page: page,
-        pageSize: _pageSize,
-      );
+      return CatalogPage.fromJson(json, page: page, pageSize: _pageSize);
     } on DioException catch (error) {
       throw _mapDioException(error);
     } on FormatException catch (error) {
@@ -226,26 +204,22 @@ class CatalogService {
     switch (error.type) {
       case DioExceptionType.connectionTimeout:
         return CatalogFailure.connectivity(
-          message:
-              'Connection timed out. Please check your internet connection and try again.',
+          message: 'Connection timed out. Please check your internet connection and try again.',
           cause: error,
         );
       case DioExceptionType.sendTimeout:
         return CatalogFailure.connectivity(
-          message:
-              'Request timed out while sending data. Please check your internet connection.',
+          message: 'Request timed out while sending data. Please check your internet connection.',
           cause: error,
         );
       case DioExceptionType.receiveTimeout:
         return CatalogFailure.connectivity(
-          message:
-              'The server took too long to respond. Please check your connection and try again.',
+          message: 'The server took too long to respond. Please check your connection and try again.',
           cause: error,
         );
       case DioExceptionType.connectionError:
         return CatalogFailure.connectivity(
-          message:
-              'No internet connection. Please check your network and try again.',
+          message: 'No internet connection. Please check your network and try again.',
           cause: error,
         );
       case DioExceptionType.badCertificate:
@@ -266,8 +240,7 @@ class CatalogService {
       case DioExceptionType.unknown:
         if (_looksLikeConnectivityError(error)) {
           return CatalogFailure.connectivity(
-            message:
-                'Network error while reaching the catalog. Please check your connection.',
+            message: 'Network error while reaching the catalog. Please check your connection.',
             cause: error,
           );
         }
@@ -280,8 +253,7 @@ class CatalogService {
       default:
         if (_looksLikeConnectivityError(error)) {
           return CatalogFailure.connectivity(
-            message:
-                'Network error while reaching the catalog. Please check your connection.',
+            message: 'Network error while reaching the catalog. Please check your connection.',
             cause: error,
           );
         }

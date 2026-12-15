@@ -57,8 +57,7 @@ class FavoritesScreen extends ConsumerWidget {
                   isEmpty: isEmpty,
                   error: null,
                   onRetry: () => ref.read(favoritesProvider.notifier).retry(),
-                  emptyMessage:
-                      'No favorite items yet.\nTap the heart icon on any item to save it here.',
+                  emptyMessage: 'No favorite items yet.\nTap the heart icon on any item to save it here.',
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),
                     itemCount: favoriteIds.length,
@@ -95,9 +94,8 @@ class _FavoriteItemCard extends ConsumerWidget {
     final itemAsync = ref.watch(catalogItemProvider(itemId));
 
     return itemAsync.when(
-      loading: () => const Card(
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const Card(child: Center(child: CircularProgressIndicator())),
       error: (error, stackTrace) => Card(
         child: ListTile(
           leading: const Icon(Icons.error_outline),

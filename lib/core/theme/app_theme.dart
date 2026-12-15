@@ -200,9 +200,7 @@ class AppTheme {
         selectedColor: primaryContainerColor,
         labelStyle: textTheme.labelMedium,
         side: const BorderSide(color: borderColor),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       dividerTheme: const DividerThemeData(
         color: borderColor,

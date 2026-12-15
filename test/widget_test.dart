@@ -7,7 +7,6 @@ import 'package:flutter_project/services/preference_store.dart';
 import 'package:flutter_project/providers/catalog_providers.dart';
 import 'package:flutter_project/services/catalog_service.dart';
 import 'package:flutter_project/models/catalog_page.dart';
-import 'package:flutter_project/models/catalog_item.dart';
 
 class _TestProfileController extends ProfileController {
   @override
@@ -21,6 +20,7 @@ class _FakeCatalogService extends CatalogService {
   Future<CatalogPage> fetchPage({required int page, String? query}) async {
     return const CatalogPage(items: [], page: 1, hasMore: false);
   }
+
   @override
   void dispose() {}
 }

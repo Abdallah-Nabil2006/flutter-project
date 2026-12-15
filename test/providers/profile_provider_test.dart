@@ -36,9 +36,7 @@ void main() {
     fakeStore = FakePreferenceStore();
 
     container = ProviderContainer(
-      overrides: [
-        preferenceStoreProvider.overrideWithValue(fakeStore),
-      ],
+      overrides: [preferenceStoreProvider.overrideWithValue(fakeStore)],
     );
   });
 
@@ -67,10 +65,7 @@ void main() {
         .read(profileProvider.notifier)
         .saveProfileName('  Ammar Shouib  ');
 
-    expect(
-      container.read(profileProvider).value?.profileName,
-      'Ammar Shouib',
-    );
+    expect(container.read(profileProvider).value?.profileName, 'Ammar Shouib');
 
     expect(fakeStore.profileName, 'Ammar Shouib');
   });
@@ -78,9 +73,7 @@ void main() {
   test('rejects empty or whitespace-only profile names', () async {
     await container.read(profileProvider.future);
 
-    await container
-        .read(profileProvider.notifier)
-        .saveProfileName('   ');
+    await container.read(profileProvider.notifier).saveProfileName('   ');
 
     final result = container.read(profileProvider).value;
 
@@ -95,9 +88,7 @@ void main() {
 
     fakeStore.failSaving = true;
 
-    await container
-        .read(profileProvider.notifier)
-        .saveProfileName('New Name');
+    await container.read(profileProvider.notifier).saveProfileName('New Name');
 
     final result = container.read(profileProvider).value;
 
@@ -109,21 +100,13 @@ void main() {
   test('retries initialization successfully after loading failure', () async {
     fakeStore.failLoading = true;
 
-    await expectLater(
-      container.read(profileProvider.future),
-      throwsException,
-    );
+    await expectLater(container.read(profileProvider.future), throwsException);
 
     fakeStore.failLoading = false;
     fakeStore.profileName = 'Ammar';
 
-    await container
-        .read(profileProvider.notifier)
-        .retryInitialization();
+    await container.read(profileProvider.notifier).retryInitialization();
 
-    expect(
-      container.read(profileProvider).value?.profileName,
-      'Ammar',
-    );
+    expect(container.read(profileProvider).value?.profileName, 'Ammar');
   });
 }

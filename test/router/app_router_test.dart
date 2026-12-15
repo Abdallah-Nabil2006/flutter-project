@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,21 +56,20 @@ void main() {
       child: Consumer(
         builder: (context, ref, _) {
           final router = ref.watch(appRouterProvider);
-          return MaterialApp.router(
-            routerConfig: router,
-          );
+          return MaterialApp.router(routerConfig: router);
         },
       ),
     );
   }
 
   List<Override> defaultOverrides() => [
-        catalogServiceProvider.overrideWithValue(_FakeCatalogService()),
-        preferenceStoreProvider.overrideWithValue(_FakePreferenceStore()),
-      ];
+    catalogServiceProvider.overrideWithValue(_FakeCatalogService()),
+    preferenceStoreProvider.overrideWithValue(_FakePreferenceStore()),
+  ];
 
-  testWidgets('Loading state keeps /startup and redirects protected routes',
-      (tester) async {
+  testWidgets('Loading state keeps /startup and redirects protected routes', (
+    tester,
+  ) async {
     final completer = Completer<ProfileState>();
     final container = ProviderContainer(
       overrides: [
@@ -92,8 +92,9 @@ void main() {
     expect(find.byType(CatalogScreen), findsNothing);
   });
 
-  testWidgets('Reloading a loaded profile keeps the current stable route',
-      (tester) async {
+  testWidgets('Reloading a loaded profile keeps the current stable route', (
+    tester,
+  ) async {
     final container = ProviderContainer(
       overrides: [
         ...defaultOverrides(),
@@ -184,82 +185,85 @@ void main() {
   }
 
   testWidgets(
-      'Profile present redirects / and /setup to /catalog and supports shell navigation',
-      (tester) async {
-    final container = ProviderContainer(
-      overrides: [
-        ...defaultOverrides(),
-        profileProvider.overrideWith(
-          () => _TestProfileController(
-            () async => const ProfileState(profileName: 'Khaled'),
+    'Profile present redirects / and /setup to /catalog and supports shell navigation',
+    (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          ...defaultOverrides(),
+          profileProvider.overrideWith(
+            () => _TestProfileController(
+              () async => const ProfileState(profileName: 'Khaled'),
+            ),
           ),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
+        ],
+      );
+      addTearDown(container.dispose);
 
-    await tester.pumpWidget(buildTestApp(container));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(buildTestApp(container));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(AppShell), findsOneWidget);
-    expect(find.byType(CatalogScreen), findsOneWidget);
+      expect(find.byType(AppShell), findsOneWidget);
+      expect(find.byType(CatalogScreen), findsOneWidget);
 
-    container.read(appRouterProvider).go('/setup');
-    await tester.pumpAndSettle();
-    expect(find.byType(CatalogScreen), findsOneWidget);
+      container.read(appRouterProvider).go('/setup');
+      await tester.pumpAndSettle();
+      expect(find.byType(CatalogScreen), findsOneWidget);
 
-    container.read(appRouterProvider).go('/');
-    await tester.pumpAndSettle();
-    expect(find.byType(CatalogScreen), findsOneWidget);
+      container.read(appRouterProvider).go('/');
+      await tester.pumpAndSettle();
+      expect(find.byType(CatalogScreen), findsOneWidget);
 
-    await tester.tap(find.text('Favorites'));
-    await tester.pumpAndSettle();
-    expect(find.byType(FavoritesScreen), findsOneWidget);
-  });
+      await tester.tap(find.text('Favorites'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FavoritesScreen), findsOneWidget);
+    },
+  );
 
   testWidgets(
-      'Item route uses CatalogItem extra when provided and falls back to ID lookup',
-      (tester) async {
-    const extraItem = CatalogItem(
-      id: '10',
-      title: 'Extra Item Title',
-      description: 'Passed via route extra',
-    );
-    const fetchedItem = CatalogItem(
-      id: '99',
-      title: 'Fetched Item Title',
-      description: 'Loaded via provider lookup',
-    );
+    'Item route uses CatalogItem extra when provided and falls back to ID lookup',
+    (tester) async {
+      const extraItem = CatalogItem(
+        id: '10',
+        title: 'Extra Item Title',
+        description: 'Passed via route extra',
+      );
+      const fetchedItem = CatalogItem(
+        id: '99',
+        title: 'Fetched Item Title',
+        description: 'Loaded via provider lookup',
+      );
 
-    final container = ProviderContainer(
-      overrides: [
-        ...defaultOverrides(),
-        profileProvider.overrideWith(
-          () => _TestProfileController(
-            () async => const ProfileState(profileName: 'Khaled'),
+      final container = ProviderContainer(
+        overrides: [
+          ...defaultOverrides(),
+          profileProvider.overrideWith(
+            () => _TestProfileController(
+              () async => const ProfileState(profileName: 'Khaled'),
+            ),
           ),
-        ),
-        catalogItemProvider('99').overrideWith((ref) async => fetchedItem),
-      ],
-    );
-    addTearDown(container.dispose);
+          catalogItemProvider('99').overrideWith((ref) async => fetchedItem),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    await tester.pumpWidget(buildTestApp(container));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(buildTestApp(container));
+      await tester.pumpAndSettle();
 
-    container.read(appRouterProvider).go('/item/10', extra: extraItem);
-    await tester.pumpAndSettle();
-    expect(find.byType(ItemDetailsScreen), findsOneWidget);
-    expect(find.text('Extra Item Title'), findsWidgets);
+      container.read(appRouterProvider).go('/item/10', extra: extraItem);
+      await tester.pumpAndSettle();
+      expect(find.byType(ItemDetailsScreen), findsOneWidget);
+      expect(find.text('Extra Item Title'), findsWidgets);
 
-    container.read(appRouterProvider).go('/item/99', extra: extraItem);
-    await tester.pumpAndSettle();
-    expect(find.byType(ItemDetailsScreen), findsOneWidget);
-    expect(find.text('Fetched Item Title'), findsWidgets);
-  });
+      container.read(appRouterProvider).go('/item/99', extra: extraItem);
+      await tester.pumpAndSettle();
+      expect(find.byType(ItemDetailsScreen), findsOneWidget);
+      expect(find.text('Fetched Item Title'), findsWidgets);
+    },
+  );
 
-  testWidgets('Item errors show a safe message and retain the retry action',
-      (tester) async {
+  testWidgets('Item errors show a safe message and retain the retry action', (
+    tester,
+  ) async {
     final container = ProviderContainer(
       overrides: [
         ...defaultOverrides(),
@@ -288,8 +292,9 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
   });
 
-  testWidgets('Item errors show the safe CatalogFailure message',
-      (tester) async {
+  testWidgets('Item errors show the safe CatalogFailure message', (
+    tester,
+  ) async {
     const safeMessage = 'The catalog service encountered an error.';
     final container = ProviderContainer(
       overrides: [

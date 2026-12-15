@@ -5,8 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_project/services/catalog_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-typedef _RequestHandler =
-    Future<ResponseBody> Function(RequestOptions options);
+typedef _RequestHandler = Future<ResponseBody> Function(RequestOptions options);
 
 class _StubHttpClientAdapter implements HttpClientAdapter {
   _StubHttpClientAdapter(this._handler);
@@ -28,10 +27,7 @@ class _StubHttpClientAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-ResponseBody _jsonResponse(
-  Object body, {
-  int statusCode = 200,
-}) {
+ResponseBody _jsonResponse(Object body, {int statusCode = 200}) {
   return ResponseBody.fromString(
     jsonEncode(body),
     statusCode,
@@ -142,19 +138,101 @@ void main() {
       expect(item.category, 'beauty');
     });
 
-    test('translates connectivity DioExceptions into connectivity CatalogFailure', () async {
-      for (final type in <DioExceptionType>[
-        DioExceptionType.connectionError,
-        DioExceptionType.connectionTimeout,
-        DioExceptionType.receiveTimeout,
-        DioExceptionType.sendTimeout,
-      ]) {
-        final adapter = _StubHttpClientAdapter((options) async {
-          throw DioException(
-            requestOptions: options,
-            type: type,
-            message: 'Simulated network failure ($type)',
+    test(
+      'translates connectivity DioExceptions into connectivity CatalogFailure',
+      () async {
+        for (final type in <DioExceptionType>[
+          DioExceptionType.connectionError,
+          DioExceptionType.connectionTimeout,
+          DioExceptionType.receiveTimeout,
+          DioExceptionType.sendTimeout,
+        ]) {
+          final adapter = _StubHttpClientAdapter((options) async {
+            throw DioException(
+              requestOptions: options,
+              type: type,
+              message: 'Simulated network failure ($type)',
+            );
+          });
+
+          final dio = Dio(BaseOptions(baseUrl: 'https://dummyjson.com'))
+            ..httpClientAdapter = adapter;
+          final service = CatalogService(dio: dio);
+
+          await expectLater(
+            service.fetchPage(page: 1),
+            throwsA(
+              isA<CatalogFailure>()
+                  .having(
+                    (f) => f.type,
+                    'type',
+                    CatalogFailureType.connectivity,
+                  )
+                  .having((f) => f.isConnectivity, 'isConnectivity', isTrue)
+                  .having((f) => f.isServer, 'isServer', isFalse)
+                  .having((f) => f.statusCode, 'statusCode', isNull),
+            ),
           );
+        }
+      },
+    );
+
+    test(
+      'translates HTTP error responses into server CatalogFailure',
+      () async {
+        final adapter500 = _StubHttpClientAdapter((options) async {
+          return _jsonResponse(<String, dynamic>{
+            'message': 'Internal database trace leaked',
+          }, statusCode: 500);
+        });
+
+        final dio500 = Dio(BaseOptions(baseUrl: 'https://dummyjson.com'))
+          ..httpClientAdapter = adapter500;
+        final service500 = CatalogService(dio: dio500);
+
+        await expectLater(
+          service500.fetchPage(page: 1),
+          throwsA(
+            isA<CatalogFailure>()
+                .having((f) => f.type, 'type', CatalogFailureType.server)
+                .having((f) => f.isServer, 'isServer', isTrue)
+                .having((f) => f.isConnectivity, 'isConnectivity', isFalse)
+                .having((f) => f.statusCode, 'statusCode', 500)
+                .having(
+                  (f) => f.message.contains('database trace'),
+                  'hides raw server body',
+                  isFalse,
+                ),
+          ),
+        );
+
+        final adapter404 = _StubHttpClientAdapter((options) async {
+          return _jsonResponse(<String, dynamic>{
+            'message': "Product with id '9999' not found",
+          }, statusCode: 404);
+        });
+
+        final dio404 = Dio(BaseOptions(baseUrl: 'https://dummyjson.com'))
+          ..httpClientAdapter = adapter404;
+        final service404 = CatalogService(dio: dio404);
+
+        await expectLater(
+          service404.fetchItem('9999'),
+          throwsA(
+            isA<CatalogFailure>()
+                .having((f) => f.type, 'type', CatalogFailureType.server)
+                .having((f) => f.isNotFound, 'isNotFound', isTrue)
+                .having((f) => f.statusCode, 'statusCode', 404),
+          ),
+        );
+      },
+    );
+
+    test(
+      'translates malformed response payload into invalidResponse failure',
+      () async {
+        final adapter = _StubHttpClientAdapter((options) async {
+          return _jsonResponse(<String, dynamic>{'unexpected': true});
         });
 
         final dio = Dio(BaseOptions(baseUrl: 'https://dummyjson.com'))
@@ -164,85 +242,14 @@ void main() {
         await expectLater(
           service.fetchPage(page: 1),
           throwsA(
-            isA<CatalogFailure>()
-                .having((f) => f.type, 'type', CatalogFailureType.connectivity)
-                .having((f) => f.isConnectivity, 'isConnectivity', isTrue)
-                .having((f) => f.isServer, 'isServer', isFalse)
-                .having((f) => f.statusCode, 'statusCode', isNull),
+            isA<CatalogFailure>().having(
+              (f) => f.type,
+              'type',
+              CatalogFailureType.invalidResponse,
+            ),
           ),
         );
-      }
-    });
-
-    test('translates HTTP error responses into server CatalogFailure', () async {
-      final adapter500 = _StubHttpClientAdapter((options) async {
-        return _jsonResponse(
-          <String, dynamic>{'message': 'Internal database trace leaked'},
-          statusCode: 500,
-        );
-      });
-
-      final dio500 = Dio(BaseOptions(baseUrl: 'https://dummyjson.com'))
-        ..httpClientAdapter = adapter500;
-      final service500 = CatalogService(dio: dio500);
-
-      await expectLater(
-        service500.fetchPage(page: 1),
-        throwsA(
-          isA<CatalogFailure>()
-              .having((f) => f.type, 'type', CatalogFailureType.server)
-              .having((f) => f.isServer, 'isServer', isTrue)
-              .having((f) => f.isConnectivity, 'isConnectivity', isFalse)
-              .having((f) => f.statusCode, 'statusCode', 500)
-              .having(
-                (f) => f.message.contains('database trace'),
-                'hides raw server body',
-                isFalse,
-              ),
-        ),
-      );
-
-      final adapter404 = _StubHttpClientAdapter((options) async {
-        return _jsonResponse(
-          <String, dynamic>{'message': "Product with id '9999' not found"},
-          statusCode: 404,
-        );
-      });
-
-      final dio404 = Dio(BaseOptions(baseUrl: 'https://dummyjson.com'))
-        ..httpClientAdapter = adapter404;
-      final service404 = CatalogService(dio: dio404);
-
-      await expectLater(
-        service404.fetchItem('9999'),
-        throwsA(
-          isA<CatalogFailure>()
-              .having((f) => f.type, 'type', CatalogFailureType.server)
-              .having((f) => f.isNotFound, 'isNotFound', isTrue)
-              .having((f) => f.statusCode, 'statusCode', 404),
-        ),
-      );
-    });
-
-    test('translates malformed response payload into invalidResponse failure', () async {
-      final adapter = _StubHttpClientAdapter((options) async {
-        return _jsonResponse(<String, dynamic>{'unexpected': true});
-      });
-
-      final dio = Dio(BaseOptions(baseUrl: 'https://dummyjson.com'))
-        ..httpClientAdapter = adapter;
-      final service = CatalogService(dio: dio);
-
-      await expectLater(
-        service.fetchPage(page: 1),
-        throwsA(
-          isA<CatalogFailure>().having(
-            (f) => f.type,
-            'type',
-            CatalogFailureType.invalidResponse,
-          ),
-        ),
-      );
-    });
+      },
+    );
   });
 }

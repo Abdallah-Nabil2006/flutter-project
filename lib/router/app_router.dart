@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../models/catalog_item.dart';
 import '../providers/profile_provider.dart';
 import '../screens/catalog_screen.dart';
@@ -14,7 +15,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref) {
     _subscription = ref.listen<AsyncValue<ProfileState>>(
       profileProvider,
-      (_, __) => notifyListeners(),
+      (prev, next) => notifyListeners(),
     );
   }
 
@@ -103,10 +104,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final id = state.pathParameters['id'] ?? '';
           final extra = state.extra;
           final item = extra is CatalogItem && extra.id == id ? extra : null;
-          return ItemDetailsScreen(
-            itemId: id,
-            initialItem: item,
-          );
+          return ItemDetailsScreen(itemId: id, initialItem: item);
         },
       ),
     ],

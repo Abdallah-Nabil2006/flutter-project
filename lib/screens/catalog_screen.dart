@@ -78,7 +78,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                           setState(() {
                             _localSearchError = null;
                           });
-                          ref.read(catalogControllerProvider.notifier).search('');
+                          ref
+                              .read(catalogControllerProvider.notifier)
+                              .search('');
                         },
                       )
                     : null,
@@ -150,7 +152,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: () async {
-                      await ref.read(catalogControllerProvider.notifier).retry();
+                      await ref
+                          .read(catalogControllerProvider.notifier)
+                          .retry();
                     },
                     child: isWide
                         ? GridView.builder(
@@ -158,16 +162,17 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                             padding: const EdgeInsets.all(16),
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: screenWidth >= 1200
-                                  ? 4
-                                  : screenWidth >= 900
+                                  crossAxisCount: screenWidth >= 1200
+                                      ? 4
+                                      : screenWidth >= 900
                                       ? 3
                                       : 2,
-                              childAspectRatio: 0.75,
-                              crossAxisSpacing: 16,
-                              mainAxisSpacing: 16,
-                            ),
-                            itemCount: items.length +
+                                  childAspectRatio: 0.75,
+                                  crossAxisSpacing: 16,
+                                  mainAxisSpacing: 16,
+                                ),
+                            itemCount:
+                                items.length +
                                 (state.hasMore || state.isLoadingMore ? 1 : 0),
                             itemBuilder: (context, index) {
                               if (index >= items.length) {
@@ -179,7 +184,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         : ListView.builder(
                             controller: _scrollController,
                             padding: const EdgeInsets.all(16),
-                            itemCount: items.length +
+                            itemCount:
+                                items.length +
                                 (state.hasMore || state.isLoadingMore ? 1 : 0),
                             itemBuilder: (context, index) {
                               if (index >= items.length) {

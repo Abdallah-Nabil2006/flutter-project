@@ -1,4 +1,3 @@
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/preference_store.dart';
@@ -12,11 +11,7 @@ final preferenceStoreProvider = Provider<PreferenceStore>((ref) {
 
 /// Immutable profile state.
 class ProfileState {
-  const ProfileState({
-    this.profileName,
-    this.isSaving = false,
-    this.saveError,
-  });
+  const ProfileState({this.profileName, this.isSaving = false, this.saveError});
 
   final String? profileName;
   final bool isSaving;
@@ -40,8 +35,7 @@ class ProfileState {
 }
 
 /// Main profile provider.
-final profileProvider =
-    AsyncNotifierProvider<ProfileController, ProfileState>(
+final profileProvider = AsyncNotifierProvider<ProfileController, ProfileState>(
   ProfileController.new,
 );
 
@@ -65,20 +59,13 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     final validationError = validateProfileName(profileName);
 
     if (validationError != null) {
-      state = AsyncData(
-        current.copyWith(saveError: validationError),
-      );
+      state = AsyncData(current.copyWith(saveError: validationError));
       return;
     }
 
     final trimmedName = profileName.trim();
 
-    state = AsyncData(
-      current.copyWith(
-        isSaving: true,
-        saveError: null,
-      ),
-    );
+    state = AsyncData(current.copyWith(isSaving: true, saveError: null));
 
     try {
       await _store.saveProfileName(trimmedName);
@@ -107,9 +94,7 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     try {
       final profileName = await _store.loadProfileName();
 
-      state = AsyncData(
-        ProfileState(profileName: profileName),
-      );
+      state = AsyncData(ProfileState(profileName: profileName));
     } catch (error, stackTrace) {
       state = AsyncError(error, stackTrace);
     }

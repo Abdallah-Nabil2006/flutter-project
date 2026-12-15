@@ -20,18 +20,21 @@ void main() {
       expect(await store.loadProfileName(), 'Mohamed Hossam');
     });
 
-    test('saveProfileName removes key when value is empty or whitespace', () async {
-      final store = PreferenceStore();
+    test(
+      'saveProfileName removes key when value is empty or whitespace',
+      () async {
+        final store = PreferenceStore();
 
-      await store.saveProfileName('Mohamed');
-      expect(await store.loadProfileName(), 'Mohamed');
+        await store.saveProfileName('Mohamed');
+        expect(await store.loadProfileName(), 'Mohamed');
 
-      await store.saveProfileName('   ');
-      expect(await store.loadProfileName(), isNull);
+        await store.saveProfileName('   ');
+        expect(await store.loadProfileName(), isNull);
 
-      await store.saveProfileName('');
-      expect(await store.loadProfileName(), isNull);
-    });
+        await store.saveProfileName('');
+        expect(await store.loadProfileName(), isNull);
+      },
+    );
 
     test('loadFavoriteIds returns empty set when nothing is saved', () async {
       final store = PreferenceStore();
