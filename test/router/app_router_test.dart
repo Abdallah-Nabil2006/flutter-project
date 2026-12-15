@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_project/models/catalog_item.dart';
+import 'package:flutter_project/models/catalog_page.dart';
 import 'package:flutter_project/providers/catalog_providers.dart';
 import 'package:flutter_project/providers/profile_provider.dart';
 import 'package:flutter_project/router/app_router.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_project/screens/item_details_screen.dart';
 import 'package:flutter_project/screens/setup_screen.dart';
 import 'package:flutter_project/screens/startup_screen.dart';
 import 'package:flutter_project/services/catalog_service.dart';
+import 'package:flutter_project/services/preference_store.dart';
 import 'package:flutter_project/widgets/app_shell.dart';
 
 class _TestProfileController extends ProfileController {
@@ -21,6 +23,29 @@ class _TestProfileController extends ProfileController {
 
   @override
   Future<ProfileState> build() => _initialFuture();
+}
+
+class _FakeCatalogService extends CatalogService {
+  @override
+  Future<CatalogPage> fetchPage({required int page, String? query}) async {
+    return const CatalogPage(items: [], page: 1, hasMore: false);
+  }
+
+  @override
+  Future<CatalogItem> fetchItem(String id) async {
+    return CatalogItem(id: id, title: 'Item $id', description: 'Desc');
+  }
+
+  @override
+  void dispose() {}
+}
+
+class _FakePreferenceStore extends PreferenceStore {
+  @override
+  Future<Set<String>> loadFavoriteIds() async => {};
+
+  @override
+  Future<void> saveFavoriteIds(Set<String> ids) async {}
 }
 
 void main() {
@@ -38,11 +63,17 @@ void main() {
     );
   }
 
+  List<Override> defaultOverrides() => [
+        catalogServiceProvider.overrideWithValue(_FakeCatalogService()),
+        preferenceStoreProvider.overrideWithValue(_FakePreferenceStore()),
+      ];
+
   testWidgets('Loading state keeps /startup and redirects protected routes',
       (tester) async {
     final completer = Completer<ProfileState>();
     final container = ProviderContainer(
       overrides: [
+        ...defaultOverrides(),
         profileProvider.overrideWith(
           () => _TestProfileController(() => completer.future),
         ),
@@ -65,6 +96,7 @@ void main() {
       (tester) async {
     final container = ProviderContainer(
       overrides: [
+        ...defaultOverrides(),
         profileProvider.overrideWith(
           () => _TestProfileController(
             () async => const ProfileState(profileName: 'Khaled'),
@@ -93,6 +125,7 @@ void main() {
     var shouldFail = true;
     final container = ProviderContainer(
       overrides: [
+        ...defaultOverrides(),
         profileProvider.overrideWith(
           () => _TestProfileController(() async {
             if (shouldFail) {
@@ -124,6 +157,7 @@ void main() {
       (tester) async {
         final container = ProviderContainer(
           overrides: [
+            ...defaultOverrides(),
             profileProvider.overrideWith(
               () => _TestProfileController(
                 () async => ProfileState(profileName: profileName),
@@ -154,6 +188,7 @@ void main() {
       (tester) async {
     final container = ProviderContainer(
       overrides: [
+        ...defaultOverrides(),
         profileProvider.overrideWith(
           () => _TestProfileController(
             () async => const ProfileState(profileName: 'Khaled'),
@@ -182,7 +217,8 @@ void main() {
     expect(find.byType(FavoritesScreen), findsOneWidget);
   });
 
-  testWidgets('Item route uses CatalogItem extra when provided and falls back to ID lookup',
+  testWidgets(
+      'Item route uses CatalogItem extra when provided and falls back to ID lookup',
       (tester) async {
     const extraItem = CatalogItem(
       id: '10',
@@ -197,6 +233,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        ...defaultOverrides(),
         profileProvider.overrideWith(
           () => _TestProfileController(
             () async => const ProfileState(profileName: 'Khaled'),
@@ -225,6 +262,7 @@ void main() {
       (tester) async {
     final container = ProviderContainer(
       overrides: [
+        ...defaultOverrides(),
         profileProvider.overrideWith(
           () => _TestProfileController(
             () async => const ProfileState(profileName: 'Khaled'),
@@ -255,6 +293,7 @@ void main() {
     const safeMessage = 'The catalog service encountered an error.';
     final container = ProviderContainer(
       overrides: [
+        ...defaultOverrides(),
         profileProvider.overrideWith(
           () => _TestProfileController(
             () async => const ProfileState(profileName: 'Khaled'),
