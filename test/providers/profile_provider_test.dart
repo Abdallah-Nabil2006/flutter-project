@@ -48,7 +48,8 @@ class _FakePreferenceStore extends PreferenceStore {
     required String emailOrContact,
     required String password,
   }) async {
-    final matches = this.emailOrContact?.toLowerCase() ==
+    final matches =
+        this.emailOrContact?.toLowerCase() ==
             emailOrContact.trim().toLowerCase() &&
         this.password == password;
     isAuthenticated = matches;
@@ -63,9 +64,7 @@ void main() {
   setUp(() {
     fakeStore = _FakePreferenceStore();
     container = ProviderContainer(
-      overrides: [
-        preferenceStoreProvider.overrideWithValue(fakeStore),
-      ],
+      overrides: [preferenceStoreProvider.overrideWithValue(fakeStore)],
     );
   });
 
@@ -86,22 +85,26 @@ void main() {
     expect(result.isAuthenticated, isTrue);
   });
 
-  test('registers complete credentials and authenticates the profile',
-      () async {
-    await container.read(profileProvider.future);
+  test(
+    'registers complete credentials and authenticates the profile',
+    () async {
+      await container.read(profileProvider.future);
 
-    await container.read(profileProvider.notifier).saveAuthDetails(
-          name: '  Ammar Shouib  ',
-          emailOrContact: 'ammar@example.com',
-          password: 'secret12',
-        );
+      await container
+          .read(profileProvider.notifier)
+          .saveAuthDetails(
+            name: '  Ammar Shouib  ',
+            emailOrContact: 'ammar@example.com',
+            password: 'secret12',
+          );
 
-    final result = container.read(profileProvider).value!;
-    expect(result.profileName, 'Ammar Shouib');
-    expect(result.emailOrContact, 'ammar@example.com');
-    expect(result.isAuthenticated, isTrue);
-    expect(fakeStore.password, 'secret12');
-  });
+      final result = container.read(profileProvider).value!;
+      expect(result.profileName, 'Ammar Shouib');
+      expect(result.emailOrContact, 'ammar@example.com');
+      expect(result.isAuthenticated, isTrue);
+      expect(fakeStore.password, 'secret12');
+    },
+  );
 
   test('rejects invalid credentials without authenticating', () async {
     fakeStore
@@ -111,7 +114,9 @@ void main() {
     await container.read(profileProvider.future);
     container.read(profileProvider.notifier).toggleAuthMode();
 
-    await container.read(profileProvider.notifier).saveAuthDetails(
+    await container
+        .read(profileProvider.notifier)
+        .saveAuthDetails(
           emailOrContact: 'ammar@example.com',
           password: 'wrong-password',
         );
@@ -124,11 +129,9 @@ void main() {
   test('rejects incomplete signup details before saving', () async {
     await container.read(profileProvider.future);
 
-    await container.read(profileProvider.notifier).saveAuthDetails(
-          name: 'Ammar',
-          emailOrContact: '',
-          password: '',
-        );
+    await container
+        .read(profileProvider.notifier)
+        .saveAuthDetails(name: 'Ammar', emailOrContact: '', password: '');
 
     final result = container.read(profileProvider).value!;
     expect(result.isAuthenticated, isFalse);
@@ -139,7 +142,9 @@ void main() {
     await container.read(profileProvider.future);
     fakeStore.failSaving = true;
 
-    await container.read(profileProvider.notifier).saveAuthDetails(
+    await container
+        .read(profileProvider.notifier)
+        .saveAuthDetails(
           name: 'Ammar',
           emailOrContact: 'ammar@example.com',
           password: 'secret12',

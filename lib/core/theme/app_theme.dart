@@ -242,9 +242,7 @@ class AppTheme {
         selectedColor: primaryGoldContainer,
         labelStyle: darkTextTheme.labelMedium,
         side: const BorderSide(color: darkBorder),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       dividerTheme: const DividerThemeData(
         color: darkBorder,

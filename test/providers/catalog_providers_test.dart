@@ -18,10 +18,7 @@ class FakeCatalogService extends CatalogService {
   bool failNextPage = false;
 
   @override
-  Future<CatalogPage> fetchPage({
-    required int page,
-    String? query,
-  }) async {
+  Future<CatalogPage> fetchPage({required int page, String? query}) async {
     final key = '${query ?? ''}:$page';
 
     requests.add(key);
@@ -49,9 +46,7 @@ class FakeCatalogService extends CatalogService {
     final item = items[id];
 
     if (item == null) {
-      throw const CatalogFailure.server(
-        statusCode: 404,
-      );
+      throw const CatalogFailure.server(statusCode: 404);
     }
 
     return item;
@@ -78,9 +73,7 @@ void main() {
     fakeService = FakeCatalogService();
 
     container = ProviderContainer(
-      overrides: [
-        catalogServiceProvider.overrideWithValue(fakeService),
-      ],
+      overrides: [catalogServiceProvider.overrideWithValue(fakeService)],
     );
   });
 
@@ -91,18 +84,13 @@ void main() {
 
   test('loads first catalog page successfully', () async {
     fakeService.responses[':1'] = CatalogPage(
-      items: [
-        createItem('1', 'Product 1'),
-        createItem('2', 'Product 2'),
-      ],
+      items: [createItem('1', 'Product 1'), createItem('2', 'Product 2')],
       page: 1,
       hasMore: true,
       total: 4,
     );
 
-    final result = await container.read(
-      catalogControllerProvider.future,
-    );
+    final result = await container.read(catalogControllerProvider.future);
 
     expect(result.items.length, 2);
     expect(result.page, 1);
@@ -117,9 +105,7 @@ void main() {
       total: 0,
     );
 
-    final result = await container.read(
-      catalogControllerProvider.future,
-    );
+    final result = await container.read(catalogControllerProvider.future);
 
     expect(result.items, isEmpty);
     expect(result.hasMore, false);
@@ -130,9 +116,7 @@ void main() {
 
     fakeService.items['1'] = item;
 
-    final result = await container.read(
-      catalogItemProvider('1').future,
-    );
+    final result = await container.read(catalogItemProvider('1').future);
 
     expect(result.id, '1');
     expect(result.title, 'Product 1');
@@ -155,13 +139,9 @@ void main() {
 
     await container.read(catalogControllerProvider.future);
 
-    await container
-        .read(catalogControllerProvider.notifier)
-        .search('phone');
+    await container.read(catalogControllerProvider.notifier).search('phone');
 
-    final result = container
-        .read(catalogControllerProvider)
-        .value!;
+    final result = container.read(catalogControllerProvider).value!;
 
     expect(result.query, 'phone');
     expect(result.items.length, 1);
@@ -170,20 +150,14 @@ void main() {
 
   test('loads next page and prevents duplicate products', () async {
     fakeService.responses[':1'] = CatalogPage(
-      items: [
-        createItem('1', 'Product 1'),
-        createItem('2', 'Product 2'),
-      ],
+      items: [createItem('1', 'Product 1'), createItem('2', 'Product 2')],
       page: 1,
       hasMore: true,
       total: 3,
     );
 
     fakeService.responses[':2'] = CatalogPage(
-      items: [
-        createItem('2', 'Product 2'),
-        createItem('3', 'Product 3'),
-      ],
+      items: [createItem('2', 'Product 2'), createItem('3', 'Product 3')],
       page: 2,
       hasMore: false,
       total: 3,
@@ -191,19 +165,12 @@ void main() {
 
     await container.read(catalogControllerProvider.future);
 
-    await container
-        .read(catalogControllerProvider.notifier)
-        .loadNextPage();
+    await container.read(catalogControllerProvider.notifier).loadNextPage();
 
-    final result = container
-        .read(catalogControllerProvider)
-        .value!;
+    final result = container.read(catalogControllerProvider).value!;
 
     expect(result.items.length, 3);
-    expect(
-      result.items.map((item) => item.id).toSet().length,
-      3,
-    );
+    expect(result.items.map((item) => item.id).toSet().length, 3);
     expect(result.page, 2);
     expect(result.hasMore, false);
   });
@@ -220,13 +187,9 @@ void main() {
 
     fakeService.failNextPage = true;
 
-    await container
-        .read(catalogControllerProvider.notifier)
-        .loadNextPage();
+    await container.read(catalogControllerProvider.notifier).loadNextPage();
 
-    final result = container
-        .read(catalogControllerProvider)
-        .value!;
+    final result = container.read(catalogControllerProvider).value!;
 
     expect(result.items.length, 1);
     expect(result.items.first.id, '1');
@@ -248,13 +211,9 @@ void main() {
       total: 1,
     );
 
-    await container
-        .read(catalogControllerProvider.notifier)
-        .retry();
+    await container.read(catalogControllerProvider.notifier).retry();
 
-    final result = container
-        .read(catalogControllerProvider)
-        .value!;
+    final result = container.read(catalogControllerProvider).value!;
 
     expect(result.items.length, 1);
     expect(result.items.first.id, '1');

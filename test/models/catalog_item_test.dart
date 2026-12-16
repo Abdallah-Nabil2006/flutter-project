@@ -11,9 +11,7 @@ void main() {
         'description': '  Noise-cancelling over-ear headphones.  ',
         'category': 'electronics',
         'thumbnail': 'https://cdn.dummyjson.com/products/42/thumbnail.webp',
-        'images': <String>[
-          'https://cdn.dummyjson.com/products/42/1.webp',
-        ],
+        'images': <String>['https://cdn.dummyjson.com/products/42/1.webp'],
       };
 
       final item = CatalogItem.fromJson(json);
@@ -44,21 +42,24 @@ void main() {
       expect(parsed.category, isNull);
     });
 
-    test('falls back to first valid entry in images when thumbnail is invalid', () {
-      final item = CatalogItem.fromJson(<String, dynamic>{
-        'id': '7',
-        'title': 'Ceramic Mug',
-        'description': 'Handcrafted stoneware mug.',
-        'thumbnail': 'not-a-valid-url',
-        'images': <dynamic>[
-          123,
-          'ftp://invalid.example.com/mug.png',
-          'https://cdn.example.com/mug.png',
-        ],
-      });
+    test(
+      'falls back to first valid entry in images when thumbnail is invalid',
+      () {
+        final item = CatalogItem.fromJson(<String, dynamic>{
+          'id': '7',
+          'title': 'Ceramic Mug',
+          'description': 'Handcrafted stoneware mug.',
+          'thumbnail': 'not-a-valid-url',
+          'images': <dynamic>[
+            123,
+            'ftp://invalid.example.com/mug.png',
+            'https://cdn.example.com/mug.png',
+          ],
+        });
 
-      expect(item.imageUrl, 'https://cdn.example.com/mug.png');
-    });
+        expect(item.imageUrl, 'https://cdn.example.com/mug.png');
+      },
+    );
 
     test('handles malformed optional fields safely without throwing', () {
       final item = CatalogItem.fromJson(<String, dynamic>{
@@ -77,46 +78,41 @@ void main() {
       expect(item.category, isNull);
     });
 
-    test('throws FormatException when required id or title is missing/invalid', () {
-      expect(
-        () => CatalogItem.fromJson(<String, dynamic>{
-          'title': 'Missing ID',
-        }),
-        throwsFormatException,
-      );
+    test(
+      'throws FormatException when required id or title is missing/invalid',
+      () {
+        expect(
+          () => CatalogItem.fromJson(<String, dynamic>{'title': 'Missing ID'}),
+          throwsFormatException,
+        );
 
-      expect(
-        () => CatalogItem.fromJson(<String, dynamic>{
-          'id': '   ',
-          'title': 'Blank ID',
-        }),
-        throwsFormatException,
-      );
+        expect(
+          () => CatalogItem.fromJson(<String, dynamic>{
+            'id': '   ',
+            'title': 'Blank ID',
+          }),
+          throwsFormatException,
+        );
 
-      expect(
-        () => CatalogItem.fromJson(<String, dynamic>{
-          'id': true,
-          'title': 'Boolean ID',
-        }),
-        throwsFormatException,
-      );
+        expect(
+          () => CatalogItem.fromJson(<String, dynamic>{
+            'id': true,
+            'title': 'Boolean ID',
+          }),
+          throwsFormatException,
+        );
 
-      expect(
-        () => CatalogItem.fromJson(<String, dynamic>{
-          'id': 1,
-          'title': null,
-        }),
-        throwsFormatException,
-      );
+        expect(
+          () => CatalogItem.fromJson(<String, dynamic>{'id': 1, 'title': null}),
+          throwsFormatException,
+        );
 
-      expect(
-        () => CatalogItem.fromJson(<String, dynamic>{
-          'id': 1,
-          'title': 999,
-        }),
-        throwsFormatException,
-      );
-    });
+        expect(
+          () => CatalogItem.fromJson(<String, dynamic>{'id': 1, 'title': 999}),
+          throwsFormatException,
+        );
+      },
+    );
   });
 
   group('CatalogPage.fromJson', () {
@@ -194,10 +190,7 @@ void main() {
 
     test('throws FormatException when products list is missing or invalid', () {
       expect(
-        () => CatalogPage.fromJson(
-          <String, dynamic>{'total': 10},
-          page: 1,
-        ),
+        () => CatalogPage.fromJson(<String, dynamic>{'total': 10}, page: 1),
         throwsFormatException,
       );
     });

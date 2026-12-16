@@ -51,8 +51,7 @@ class ProfileState {
 }
 
 /// Main profile provider.
-final profileProvider =
-    AsyncNotifierProvider<ProfileController, ProfileState>(
+final profileProvider = AsyncNotifierProvider<ProfileController, ProfileState>(
   ProfileController.new,
 );
 
@@ -78,10 +77,7 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     final current = state.valueOrNull;
     if (current == null) return;
     state = AsyncData(
-      current.copyWith(
-        isSignUpMode: !current.isSignUpMode,
-        saveError: null,
-      ),
+      current.copyWith(isSignUpMode: !current.isSignUpMode, saveError: null),
     );
   }
 

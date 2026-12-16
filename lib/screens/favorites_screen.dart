@@ -27,9 +27,9 @@ class FavoritesScreen extends ConsumerWidget {
               leading: const Icon(Icons.warning_amber_outlined),
               actions: [
                 TextButton(
-                  onPressed: () => ref
-                      .read(favoritesSaveErrorProvider.notifier)
-                      .state = null,
+                  onPressed: () =>
+                      ref.read(favoritesSaveErrorProvider.notifier).state =
+                          null,
                   child: const Text('Dismiss'),
                 ),
               ],
@@ -49,8 +49,7 @@ class FavoritesScreen extends ConsumerWidget {
                 error: error is TmdbFailure
                     ? error
                     : 'Unable to load favorites. Please try again.',
-                onRetry: () =>
-                    ref.read(favoritesProvider.notifier).retry(),
+                onRetry: () => ref.read(favoritesProvider.notifier).retry(),
                 child: const SizedBox.shrink(),
               ),
               data: (ids) => CatalogStateView(
@@ -84,9 +83,8 @@ class FavoritesScreen extends ConsumerWidget {
                         childAspectRatio: 0.68,
                       ),
                       itemCount: ids.length,
-                      itemBuilder: (context, index) => _FavoriteItem(
-                        itemId: ids.elementAt(index),
-                      ),
+                      itemBuilder: (context, index) =>
+                          _FavoriteItem(itemId: ids.elementAt(index)),
                     );
                   },
                 ),
@@ -209,9 +207,7 @@ class _FavoriteItem extends ConsumerWidget {
       data: (movie) => compact
           ? Row(
               children: [
-                Expanded(
-                  child: MovieCard(movie: movie, compact: true),
-                ),
+                Expanded(child: MovieCard(movie: movie, compact: true)),
                 IconButton(
                   tooltip: 'Remove from favorites',
                   onPressed: () => ref

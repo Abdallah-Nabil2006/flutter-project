@@ -39,7 +39,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
 
-    await ref.read(profileProvider.notifier).saveAuthDetails(
+    await ref
+        .read(profileProvider.notifier)
+        .saveAuthDetails(
           name: isSignUpMode ? name : null,
           emailOrContact: email,
           password: password,
@@ -197,7 +199,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                             )
                           : Text(
                               saveError == null
-                                  ? (isSignUpMode ? 'Create account' : 'Sign In')
+                                  ? (isSignUpMode
+                                        ? 'Create account'
+                                        : 'Sign In')
                                   : 'Try again',
                             ),
                     ),

@@ -10,16 +10,18 @@ final catalogServiceProvider = Provider<CatalogService>((ref) {
   return service;
 });
 
-final catalogItemProvider =
-    FutureProvider.family<CatalogItem, String>((ref, id) {
+final catalogItemProvider = FutureProvider.family<CatalogItem, String>((
+  ref,
+  id,
+) {
   final service = ref.watch(catalogServiceProvider);
   return service.fetchItem(id);
 });
 
 final catalogControllerProvider =
     AsyncNotifierProvider<CatalogController, CatalogState>(
-  CatalogController.new,
-);
+      CatalogController.new,
+    );
 
 class CatalogState {
   const CatalogState({
@@ -92,9 +94,7 @@ class CatalogController extends AsyncNotifier<CatalogState> {
       final current = state.valueOrNull;
 
       if (current != null) {
-        state = AsyncData(
-          current.copyWith(searchError: validationError),
-        );
+        state = AsyncData(current.copyWith(searchError: validationError));
       }
       return;
     }
@@ -136,10 +136,7 @@ class CatalogController extends AsyncNotifier<CatalogState> {
     final requestId = _requestId;
 
     state = AsyncData(
-      current.copyWith(
-        isLoadingMore: true,
-        loadMoreError: null,
-      ),
+      current.copyWith(isLoadingMore: true, loadMoreError: null),
     );
 
     try {
@@ -157,16 +154,11 @@ class CatalogController extends AsyncNotifier<CatalogState> {
 
       final existingIds = latest.items.map((item) => item.id).toSet();
 
-      final newItems = result.items.where(
-        (item) => existingIds.add(item.id),
-      );
+      final newItems = result.items.where((item) => existingIds.add(item.id));
 
       state = AsyncData(
         latest.copyWith(
-          items: List.unmodifiable([
-            ...latest.items,
-            ...newItems,
-          ]),
+          items: List.unmodifiable([...latest.items, ...newItems]),
           page: result.page,
           hasMore: result.hasMore,
           isLoadingMore: false,

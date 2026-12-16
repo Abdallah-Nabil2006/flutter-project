@@ -48,8 +48,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     }
   }
 
-  Future<void> _refresh() =>
-      ref.read(tmdbControllerProvider.notifier).retry();
+  Future<void> _refresh() => ref.read(tmdbControllerProvider.notifier).retry();
 
   @override
   Widget build(BuildContext context) {
@@ -169,9 +168,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                           childAspectRatio: 0.68,
                         ),
                         itemCount: state.items.length,
-                        itemBuilder: (context, index) => MovieCard(
-                          movie: state.items[index],
-                        ),
+                        itemBuilder: (context, index) =>
+                            MovieCard(movie: state.items[index]),
                       );
                     },
                   ),
@@ -186,9 +184,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => ref
-                      .read(tmdbControllerProvider.notifier)
-                      .loadNextPage(),
+                  onPressed: () =>
+                      ref.read(tmdbControllerProvider.notifier).loadNextPage(),
                   child: const Text('Retry'),
                 ),
               ],

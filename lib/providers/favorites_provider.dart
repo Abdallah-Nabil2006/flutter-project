@@ -9,15 +9,14 @@ final favoritesSaveErrorProvider = StateProvider<String?>((ref) => null);
 // Provides the favorites controller.
 final favoritesProvider =
     AsyncNotifierProvider<FavoritesController, Set<String>>(
-  FavoritesController.new,
-);
+      FavoritesController.new,
+    );
 
 // Handles loading and updating favorite items.
 class FavoritesController extends AsyncNotifier<Set<String>> {
   bool _isSaving = false;
 
-  PreferenceStore get _store =>
-      ref.read(preferenceStoreProvider);
+  PreferenceStore get _store => ref.read(preferenceStoreProvider);
 
   @override
   Future<Set<String>> build() async {
