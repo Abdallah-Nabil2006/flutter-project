@@ -11,9 +11,12 @@ import 'package:flutter_project/screens/catalog_screen.dart';
 import 'package:flutter_project/screens/setup_screen.dart';
 import 'package:flutter_project/services/preference_store.dart';
 
-class FakePreferenceStore extends PreferenceStore {
+class _FakePreferenceStore extends PreferenceStore {
   String? savedName;
+  String? savedContact;
+  String? savedPassword;
   int saveCount = 0;
+  bool authenticated = false;
   bool failSaving = false;
   Completer<void>? saveGate;
 
@@ -21,27 +24,44 @@ class FakePreferenceStore extends PreferenceStore {
   Future<String?> loadProfileName() async => savedName;
 
   @override
-  Future<void> saveProfileName(String profileName) async {
+  Future<String?> loadEmailOrContact() async => savedContact;
+
+  @override
+  Future<bool> loadIsAuthenticated() async => authenticated;
+
+  @override
+  Future<void> saveAuthDetails({
+    required String name,
+    required String emailOrContact,
+    required String password,
+  }) async {
     saveCount++;
+    if (saveGate != null) await saveGate!.future;
+    if (failSaving) throw Exception('Saving account failed');
+    savedName = name.trim();
+    savedContact = emailOrContact.trim();
+    savedPassword = password;
+    authenticated = true;
+  }
 
-    if (saveGate != null) {
-      await saveGate!.future;
-    }
-
-    if (failSaving) {
-      throw Exception('Saving profile failed');
-    }
-
-    savedName = profileName.trim();
+  @override
+  Future<bool> authenticate({
+    required String emailOrContact,
+    required String password,
+  }) async {
+    authenticated = savedContact?.toLowerCase() ==
+            emailOrContact.trim().toLowerCase() &&
+        savedPassword == password;
+    return authenticated;
   }
 }
 
 void main() {
-  late FakePreferenceStore store;
+  late _FakePreferenceStore store;
   late ProviderContainer container;
 
   setUp(() {
-    store = FakePreferenceStore();
+    store = _FakePreferenceStore();
     container = ProviderContainer(
       overrides: [preferenceStoreProvider.overrideWithValue(store)],
     );
@@ -57,7 +77,7 @@ void main() {
       child: Consumer(
         builder: (context, ref, _) {
           return MaterialApp.router(
-            theme: AppTheme.lightTheme,
+            theme: AppTheme.darkTheme,
             routerConfig: ref.watch(appRouterProvider),
           );
         },
@@ -65,54 +85,81 @@ void main() {
     );
   }
 
-  // Starts the real app router: the guard lands on /setup because no profile
-  // name is saved yet.
   Future<void> pumpSetupScreen(WidgetTester tester) async {
     await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
     expect(find.byType(SetupScreen), findsOneWidget);
   }
 
-  testWidgets('rejects an empty name', (tester) async {
+  Future<void> enterSignUpDetails(WidgetTester tester) async {
+    await tester.enterText(find.byKey(const ValueKey('profile-name')), 'Mohammed');
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-contact')),
+      'mohammed@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-password')),
+      'secret12',
+    );
+  }
+
+  testWidgets('validates required signup name, contact, and password', (
+    tester,
+  ) async {
     await pumpSetupScreen(tester);
 
-    await tester.tap(find.text('Save and continue'));
+    await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
 
     expect(find.text('Please enter your profile name'), findsOneWidget);
+    expect(find.text('Please enter your email or contact number'), findsOneWidget);
+    expect(find.text('Please enter a password'), findsOneWidget);
     expect(store.saveCount, 0);
-    expect(find.byType(SetupScreen), findsOneWidget);
   });
 
-  testWidgets('rejects a name with only spaces', (tester) async {
+  testWidgets('rejects invalid email/contact values', (tester) async {
     await pumpSetupScreen(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-name')),
+      'Mohammed',
+    );
+    await tester.enterText(find.byKey(const ValueKey('profile-contact')), 'bad');
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-password')),
+      'secret12',
+    );
 
-    await tester.enterText(find.byType(TextFormField), '   ');
-    await tester.tap(find.text('Save and continue'));
+    await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Please enter your profile name'), findsOneWidget);
+    expect(
+      find.text('Enter a valid email address or contact number'),
+      findsOneWidget,
+    );
     expect(store.saveCount, 0);
   });
 
-  testWidgets('saves the name without the extra spaces', (tester) async {
+  testWidgets('creates an account and continues to the catalog', (tester) async {
     await pumpSetupScreen(tester);
+    await enterSignUpDetails(tester);
 
-    await tester.enterText(find.byType(TextFormField), '  Mohammed  ');
-    await tester.tap(find.text('Save and continue'));
+    await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
 
     expect(store.saveCount, 1);
     expect(store.savedName, 'Mohammed');
+    expect(store.savedContact, 'mohammed@example.com');
+    expect(store.savedPassword, 'secret12');
+    expect(find.byType(CatalogScreen), findsOneWidget);
   });
 
-  testWidgets('does not save twice when the button is tapped twice', (
+  testWidgets('does not save twice while registration is pending', (
     tester,
   ) async {
     store.saveGate = Completer<void>();
     await pumpSetupScreen(tester);
+    await enterSignUpDetails(tester);
 
-    await tester.enterText(find.byType(TextFormField), 'Mohammed');
     await tester.tap(find.byType(FilledButton));
     await tester.tap(find.byType(FilledButton));
     await tester.pump();
@@ -122,42 +169,58 @@ void main() {
 
     store.saveGate!.complete();
     await tester.pumpAndSettle();
-
     expect(store.savedName, 'Mohammed');
   });
 
-  testWidgets('shows the save error and saves after a retry', (tester) async {
+  testWidgets('shows a storage error and allows retry', (tester) async {
     store.failSaving = true;
     await pumpSetupScreen(tester);
+    await enterSignUpDetails(tester);
 
-    await tester.enterText(find.byType(TextFormField), 'Mohammed');
-    await tester.tap(find.text('Save and continue'));
+    await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Unable to save your profile. Please try again.'),
+      find.text('Unable to save your account. Please try again.'),
       findsOneWidget,
     );
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.byType(SetupScreen), findsOneWidget);
 
     store.failSaving = false;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
-
-    expect(store.savedName, 'Mohammed');
+    expect(find.byType(CatalogScreen), findsOneWidget);
   });
 
-  testWidgets('the router guard moves to the catalog after saving', (
-    tester,
-  ) async {
+  testWidgets('sign in verifies the saved contact and password', (tester) async {
+    store
+      ..savedName = 'Mohammed'
+      ..savedContact = 'mohammed@example.com'
+      ..savedPassword = 'secret12';
     await pumpSetupScreen(tester);
-
-    await tester.enterText(find.byType(TextFormField), 'Mohammed');
-    await tester.tap(find.text('Save and continue'));
+    await tester.tap(find.text('Already have an account? Sign In'));
     await tester.pumpAndSettle();
 
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-contact')),
+      'mohammed@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-password')),
+      'incorrect',
+    );
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Email/contact or password is incorrect.'), findsOneWidget);
+    expect(find.byType(SetupScreen), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-password')),
+      'secret12',
+    );
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
     expect(find.byType(CatalogScreen), findsOneWidget);
-    expect(find.byType(SetupScreen), findsNothing);
   });
 }

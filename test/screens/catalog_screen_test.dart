@@ -1,44 +1,44 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_project/models/movie.dart';
+import 'package:flutter_project/providers/tmdb_providers.dart';
+import 'package:flutter_project/screens/catalog_screen.dart';
+import 'package:flutter_project/widgets/movie_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:flutter_project/models/catalog_item.dart';
-import 'package:flutter_project/providers/catalog_providers.dart';
-import 'package:flutter_project/screens/catalog_screen.dart';
-import 'package:flutter_project/widgets/catalog_item_card.dart';
+Movie _movie(String id) => Movie(
+      id: id,
+      title: 'Movie $id',
+      overview: 'A sample movie overview',
+      rating: 8.5,
+    );
 
-CatalogItem _item(String id) => CatalogItem(
-  id: id,
-  title: 'Catalog item $id',
-  description: 'A sample catalog description',
-);
+Movie _movieWithImage(String id, String? posterUrl) => Movie(
+      id: id,
+      title: 'Movie $id',
+      overview: 'A sample movie overview',
+      posterUrl: posterUrl,
+    );
 
-CatalogItem _itemWithImage(String id, String? imageUrl) => CatalogItem(
-  id: id,
-  title: 'Catalog item $id',
-  description: 'A sample catalog description',
-  imageUrl: imageUrl,
-);
-
-class _CatalogController extends CatalogController {
-  _CatalogController({
-    this.initialState = const CatalogState(),
+class _TmdbController extends TmdbController {
+  _TmdbController({
+    this.initialState = const TmdbState(),
     this.initialError,
     this.loadGate,
   });
 
-  final CatalogState initialState;
+  final TmdbState initialState;
   final Object? initialError;
-  final Completer<CatalogState>? loadGate;
+  final Completer<TmdbState>? loadGate;
   final List<String> searches = [];
   int loadCalls = 0;
   int retryCalls = 0;
   bool failNextPage = false;
 
   @override
-  Future<CatalogState> build() async {
+  Future<TmdbState> build() async {
     if (loadGate != null) return loadGate!.future;
     if (initialError != null) throw initialError!;
     return initialState;
@@ -48,8 +48,8 @@ class _CatalogController extends CatalogController {
   Future<void> search(String query) async {
     searches.add(query);
     state = AsyncData(
-      CatalogState(
-        items: query.isEmpty ? initialState.items : [_item('search')],
+      TmdbState(
+        items: query.isEmpty ? initialState.items : [_movie('search')],
         query: query,
       ),
     );
@@ -72,7 +72,7 @@ class _CatalogController extends CatalogController {
       }
       state = AsyncData(
         current.copyWith(
-          items: [...current.items, _item('next')],
+          items: [...current.items, _movie('next')],
           page: current.page + 1,
           hasMore: false,
         ),
@@ -90,14 +90,14 @@ class _CatalogController extends CatalogController {
 void main() {
   Future<ProviderContainer> pumpCatalog(
     WidgetTester tester, {
-    required _CatalogController controller,
+    required _TmdbController controller,
     Size size = const Size(400, 800),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     final container = ProviderContainer(
       overrides: [
-        catalogControllerProvider.overrideWith(() => controller),
+        tmdbControllerProvider.overrideWith(() => controller),
       ],
     );
     addTearDown(container.dispose);
@@ -113,17 +113,17 @@ void main() {
   testWidgets(
     'shows loading, empty, and retryable error states',
     (tester) async {
-      final gate = Completer<CatalogState>();
-      await pumpCatalog(tester, controller: _CatalogController(loadGate: gate));
+      final gate = Completer<TmdbState>();
+      await pumpCatalog(tester, controller: _TmdbController(loadGate: gate));
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      gate.complete(const CatalogState());
+      gate.complete(const TmdbState());
       await tester.pumpAndSettle();
-      expect(find.text('No catalog items are available.'), findsOneWidget);
+      expect(find.text('No movies are available.'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
-      final failed = _CatalogController(
+      final failed = _TmdbController(
         initialError: Exception('private detail'),
       );
       await pumpCatalog(tester, controller: failed);
@@ -137,15 +137,15 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(failed.retryCalls, 1);
-      expect(find.text('No catalog items are available.'), findsOneWidget);
+      expect(find.text('No movies are available.'), findsOneWidget);
     },
   );
 
   testWidgets('validates search and submits valid live search queries', (
     tester,
   ) async {
-    final controller = _CatalogController(
-      initialState: CatalogState(items: [_item('1')]),
+    final controller = _TmdbController(
+      initialState: TmdbState(items: [_movie('1')]),
     );
     await pumpCatalog(tester, controller: controller);
     await tester.pumpAndSettle();
@@ -158,18 +158,18 @@ void main() {
     );
     expect(controller.searches, isEmpty);
 
-    await tester.enterText(find.byType(TextField), 'phone');
+    await tester.enterText(find.byType(TextField), 'batman');
     await tester.pumpAndSettle();
-    expect(controller.searches, contains('phone'));
-    expect(find.text('Catalog item search'), findsOneWidget);
+    expect(controller.searches, contains('batman'));
+    expect(find.text('Movie search'), findsOneWidget);
   });
 
   testWidgets('uses a compact list and loads another page near the end', (
     tester,
   ) async {
-    final controller = _CatalogController(
-      initialState: CatalogState(
-        items: List.generate(20, (index) => _item('$index')),
+    final controller = _TmdbController(
+      initialState: TmdbState(
+        items: List.generate(20, (index) => _movie('$index')),
       ),
     );
     await pumpCatalog(tester, controller: controller);
@@ -185,9 +185,9 @@ void main() {
   testWidgets('shows a safe load-more error and retries the next page', (
     tester,
   ) async {
-    final controller = _CatalogController(
-      initialState: CatalogState(
-        items: List.generate(20, (index) => _item('$index')),
+    final controller = _TmdbController(
+      initialState: TmdbState(
+        items: List.generate(20, (index) => _movie('$index')),
       ),
     )..failNextPage = true;
     await pumpCatalog(tester, controller: controller);
@@ -196,7 +196,7 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -1800));
     await tester.pumpAndSettle();
     expect(
-      find.text('Unable to load more items. Please try again.'),
+      find.text('Unable to load more movies. Please try again.'),
       findsOneWidget,
     );
     expect(find.textContaining('private pagination error'), findsNothing);
@@ -205,7 +205,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.loadCalls, greaterThan(1));
     expect(
-      find.text('Unable to load more items. Please try again.'),
+      find.text('Unable to load more movies. Please try again.'),
       findsNothing,
     );
   });
@@ -216,18 +216,17 @@ void main() {
     await pumpCatalog(
       tester,
       size: const Size(900, 800),
-      controller: _CatalogController(
-        initialState: CatalogState(items: [_item('1'), _item('2')]),
+      controller: _TmdbController(
+        initialState: TmdbState(items: [_movie('1'), _movie('2')]),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byType(GridView), findsOneWidget);
-    expect(find.byType(CatalogItemCard), findsNWidgets(2));
+    expect(find.byType(MovieCard), findsNWidgets(2));
     expect(
       find.byWidgetPredicate(
-        (widget) =>
-            widget is Image && widget.image is AssetImage,
+        (widget) => widget is Image && widget.image is AssetImage,
       ),
       findsNWidgets(2),
     );
@@ -240,9 +239,11 @@ void main() {
     await pumpCatalog(
       tester,
       size: const Size(400, 800),
-      controller: _CatalogController(
-        initialState: CatalogState(
-          items: [_itemWithImage('remote', 'https://example.invalid/item.png')],
+      controller: _TmdbController(
+        initialState: TmdbState(
+          items: [
+            _movieWithImage('remote', 'https://example.invalid/movie.png')
+          ],
         ),
       ),
     );

@@ -1,12 +1,26 @@
 import 'package:flutter/material.dart';
 
-/// Centralized design tokens and Material 3 [ThemeData] for the application.
-///
-/// Downstream screens and reusable widgets should consume `Theme.of(context)`
-/// or these semantic color/text constants rather than hardcoding styles.
+/// Centralized design tokens and cinema-inspired Material 3 [ThemeData]
+/// for the application.
 class AppTheme {
   const AppTheme._();
 
+  // Cinema Dark Palette
+  static const Color primaryGold = Color(0xFFF59E0B);
+  static const Color primaryGoldContainer = Color(0xFF78350F);
+  static const Color secondaryCrimson = Color(0xFFE11D48);
+  static const Color secondaryCrimsonContainer = Color(0xFF881337);
+  static const Color darkBackground = Color(0xFF0B0F19);
+  static const Color darkSurface = Color(0xFF161E2E);
+  static const Color darkSurfaceCard = Color(0xFF1E293B);
+  static const Color darkSurfaceMuted = Color(0xFF334155);
+  static const Color darkBorder = Color(0xFF334155);
+  static const Color darkError = Color(0xFFEF4444);
+  static const Color darkErrorContainer = Color(0xFF7F1D1D);
+  static const Color darkTextPrimary = Color(0xFFF8FAFC);
+  static const Color darkTextSecondary = Color(0xFF94A3B8);
+
+  // Light Fallback Palette
   static const Color primaryColor = Color(0xFF1D4ED8);
   static const Color primaryContainerColor = Color(0xFFDBEAFE);
   static const Color secondaryColor = Color(0xFF0F766E);
@@ -19,6 +33,28 @@ class AppTheme {
   static const Color errorContainerColor = Color(0xFFFEE2E2);
   static const Color textPrimary = Color(0xFF0F172A);
   static const Color textSecondary = Color(0xFF475569);
+
+  static const ColorScheme darkColorScheme = ColorScheme(
+    brightness: Brightness.dark,
+    primary: primaryGold,
+    onPrimary: Color(0xFF0F172A),
+    primaryContainer: primaryGoldContainer,
+    onPrimaryContainer: Color(0xFFFDE68A),
+    secondary: secondaryCrimson,
+    onSecondary: Colors.white,
+    secondaryContainer: secondaryCrimsonContainer,
+    onSecondaryContainer: Color(0xFFFECDD3),
+    error: darkError,
+    onError: Colors.white,
+    errorContainer: darkErrorContainer,
+    onErrorContainer: Color(0xFFFEE2E2),
+    surface: darkSurface,
+    onSurface: darkTextPrimary,
+    surfaceContainerHighest: darkSurfaceCard,
+    onSurfaceVariant: darkTextSecondary,
+    outline: darkBorder,
+    outlineVariant: Color(0xFF475569),
+  );
 
   static const ColorScheme lightColorScheme = ColorScheme(
     brightness: Brightness.light,
@@ -42,131 +78,135 @@ class AppTheme {
     outlineVariant: Color(0xFFCBD5E1),
   );
 
-  static const TextTheme textTheme = TextTheme(
+  static const TextTheme darkTextTheme = TextTheme(
     displaySmall: TextStyle(
       fontSize: 32,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.5,
       height: 1.2,
-      color: textPrimary,
+      color: darkTextPrimary,
     ),
     headlineMedium: TextStyle(
       fontSize: 24,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.25,
       height: 1.25,
-      color: textPrimary,
+      color: darkTextPrimary,
     ),
     headlineSmall: TextStyle(
       fontSize: 20,
       fontWeight: FontWeight.w600,
       height: 1.3,
-      color: textPrimary,
+      color: darkTextPrimary,
     ),
     titleLarge: TextStyle(
       fontSize: 18,
       fontWeight: FontWeight.w600,
       height: 1.35,
-      color: textPrimary,
+      color: darkTextPrimary,
     ),
     titleMedium: TextStyle(
       fontSize: 16,
       fontWeight: FontWeight.w600,
       height: 1.4,
-      color: textPrimary,
+      color: darkTextPrimary,
     ),
     titleSmall: TextStyle(
       fontSize: 14,
       fontWeight: FontWeight.w600,
       height: 1.4,
-      color: textPrimary,
+      color: darkTextPrimary,
     ),
     bodyLarge: TextStyle(
       fontSize: 16,
       fontWeight: FontWeight.w400,
       height: 1.5,
-      color: textPrimary,
+      color: darkTextPrimary,
     ),
     bodyMedium: TextStyle(
       fontSize: 14,
       fontWeight: FontWeight.w400,
       height: 1.5,
-      color: textSecondary,
+      color: darkTextSecondary,
     ),
     bodySmall: TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w400,
       height: 1.4,
-      color: textSecondary,
+      color: darkTextSecondary,
     ),
     labelLarge: TextStyle(
       fontSize: 14,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.1,
-      color: textPrimary,
+      color: darkTextPrimary,
     ),
     labelMedium: TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w500,
       letterSpacing: 0.2,
-      color: textSecondary,
+      color: darkTextSecondary,
     ),
   );
 
-  static ThemeData get lightTheme {
+  static ThemeData get darkTheme {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: borderColor),
+      borderSide: const BorderSide(color: darkBorder),
     );
 
     return ThemeData(
       useMaterial3: true,
-      colorScheme: lightColorScheme,
-      scaffoldBackgroundColor: backgroundColor,
-      textTheme: textTheme,
-      appBarTheme: AppBarTheme(
-        backgroundColor: surfaceColor,
-        foregroundColor: textPrimary,
+      colorScheme: darkColorScheme,
+      scaffoldBackgroundColor: darkBackground,
+      textTheme: darkTextTheme,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: darkSurface,
+        foregroundColor: darkTextPrimary,
         elevation: 0,
         scrolledUnderElevation: 1,
         centerTitle: false,
-        titleTextStyle: textTheme.titleLarge,
+        titleTextStyle: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: darkTextPrimary,
+        ),
       ),
       cardTheme: CardThemeData(
-        color: surfaceColor,
+        color: darkSurfaceCard,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: borderColor),
+          side: const BorderSide(color: darkBorder),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: surfaceColor,
+        fillColor: darkSurfaceCard,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
-        hintStyle: textTheme.bodyMedium,
-        labelStyle: textTheme.bodyMedium?.copyWith(color: textPrimary),
+        hintStyle: darkTextTheme.bodyMedium,
+        labelStyle: darkTextTheme.bodyMedium?.copyWith(color: darkTextPrimary),
         border: border,
         enabledBorder: border,
         focusedBorder: border.copyWith(
-          borderSide: const BorderSide(color: primaryColor, width: 1.5),
+          borderSide: const BorderSide(color: primaryGold, width: 1.5),
         ),
         errorBorder: border.copyWith(
-          borderSide: const BorderSide(color: errorColor),
+          borderSide: const BorderSide(color: darkError),
         ),
         focusedErrorBorder: border.copyWith(
-          borderSide: const BorderSide(color: errorColor, width: 1.5),
+          borderSide: const BorderSide(color: darkError, width: 1.5),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
-          textStyle: textTheme.labelLarge,
+          backgroundColor: primaryGold,
+          foregroundColor: const Color(0xFF0F172A),
+          textStyle: darkTextTheme.labelLarge,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -175,9 +215,11 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
-          textStyle: textTheme.labelLarge,
+          backgroundColor: primaryGold,
+          foregroundColor: const Color(0xFF0F172A),
+          textStyle: darkTextTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -186,9 +228,9 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryColor,
-          side: const BorderSide(color: borderColor),
-          textStyle: textTheme.labelLarge,
+          foregroundColor: primaryGold,
+          side: const BorderSide(color: darkBorder),
+          textStyle: darkTextTheme.labelLarge,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -196,19 +238,21 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: surfaceMutedColor,
-        selectedColor: primaryContainerColor,
-        labelStyle: textTheme.labelMedium,
-        side: const BorderSide(color: borderColor),
+        backgroundColor: darkSurfaceCard,
+        selectedColor: primaryGoldContainer,
+        labelStyle: darkTextTheme.labelMedium,
+        side: const BorderSide(color: darkBorder),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: borderColor,
+        color: darkBorder,
         thickness: 1,
         space: 1,
       ),
     );
   }
+
+  static ThemeData get lightTheme => darkTheme;
 }

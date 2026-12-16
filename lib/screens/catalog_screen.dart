@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../providers/catalog_providers.dart';
+import '../providers/tmdb_providers.dart';
 import '../utils/validators.dart';
-import '../widgets/catalog_item_card.dart';
 import '../widgets/catalog_state_view.dart';
+import '../widgets/movie_card.dart';
 
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
@@ -36,7 +36,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   void _loadMoreWhenNearEnd() {
     if (!_scrollController.hasClients) return;
     if (_scrollController.position.extentAfter < 300) {
-      ref.read(catalogControllerProvider.notifier).loadNextPage();
+      ref.read(tmdbControllerProvider.notifier).loadNextPage();
     }
   }
 
@@ -44,20 +44,20 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final error = validateSearchQuery(query);
     setState(() => _queryError = error);
     if (error == null) {
-      await ref.read(catalogControllerProvider.notifier).search(query);
+      await ref.read(tmdbControllerProvider.notifier).search(query);
     }
   }
 
   Future<void> _refresh() =>
-      ref.read(catalogControllerProvider.notifier).retry();
+      ref.read(tmdbControllerProvider.notifier).retry();
 
   @override
   Widget build(BuildContext context) {
-    final catalog = ref.watch(catalogControllerProvider);
-    final catalogState = catalog.valueOrNull;
+    final tmdb = ref.watch(tmdbControllerProvider);
+    final tmdbState = tmdb.valueOrNull;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Catalog')),
+      appBar: AppBar(title: const Text('Movies')),
       body: Column(
         children: [
           Padding(
@@ -70,8 +70,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   onChanged: (value) => _search(value),
                   onSubmitted: _search,
                   decoration: InputDecoration(
-                    labelText: 'Search catalog',
-                    hintText: 'Enter a product name',
+                    labelText: 'Search movies',
+                    hintText: 'Enter a movie title',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
@@ -99,7 +99,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                     ),
                   ),
-                if (catalogState?.searchError case final searchError?)
+                if (tmdbState?.searchError case final searchError?)
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
@@ -113,7 +113,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             ),
           ),
           Expanded(
-            child: catalog.when(
+            child: tmdb.when(
               loading: () => const CatalogStateView(
                 isLoading: true,
                 isEmpty: false,
@@ -132,8 +132,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 isLoading: false,
                 isEmpty: state.items.isEmpty,
                 emptyMessage: _searchController.text.trim().isEmpty
-                    ? 'No catalog items are available.'
-                    : 'No items match your search.',
+                    ? 'No movies are available.'
+                    : 'No movies match your search.',
                 child: RefreshIndicator(
                   onRefresh: _refresh,
                   child: LayoutBuilder(
@@ -145,8 +145,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                           padding: const EdgeInsets.all(12),
                           itemCount: state.items.length,
                           itemBuilder: (context, index) {
-                            return CatalogItemCard(
-                              item: state.items[index],
+                            return MovieCard(
+                              movie: state.items[index],
                               compact: true,
                             );
                           },
@@ -166,11 +166,11 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                           crossAxisCount: columns,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
-                          childAspectRatio: 0.78,
+                          childAspectRatio: 0.68,
                         ),
                         itemCount: state.items.length,
-                        itemBuilder: (context, index) => CatalogItemCard(
-                          item: state.items[index],
+                        itemBuilder: (context, index) => MovieCard(
+                          movie: state.items[index],
                         ),
                       );
                     },
@@ -179,21 +179,21 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               ),
             ),
           ),
-          if (catalogState?.loadMoreError != null)
+          if (tmdbState?.loadMoreError != null)
             MaterialBanner(
               content: const Text(
-                'Unable to load more items. Please try again.',
+                'Unable to load more movies. Please try again.',
               ),
               actions: [
                 TextButton(
                   onPressed: () => ref
-                      .read(catalogControllerProvider.notifier)
+                      .read(tmdbControllerProvider.notifier)
                       .loadNextPage(),
                   child: const Text('Retry'),
                 ),
               ],
             )
-          else if (catalogState?.isLoadingMore == true)
+          else if (tmdbState?.isLoadingMore == true)
             const Padding(
               padding: EdgeInsets.all(8),
               child: CircularProgressIndicator(),
