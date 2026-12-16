@@ -4,23 +4,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_project/models/movie.dart';
 import 'package:flutter_project/providers/tmdb_providers.dart';
 import 'package:flutter_project/screens/catalog_screen.dart';
+import 'package:flutter_project/services/tmdb_service.dart';
 import 'package:flutter_project/widgets/movie_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Movie _movie(String id) => Movie(
-      id: id,
-      title: 'Movie $id',
-      overview: 'A sample movie overview',
-      rating: 8.5,
-    );
+  id: id,
+  title: 'Movie $id',
+  overview: 'A sample movie overview',
+  rating: 8.5,
+);
 
 Movie _movieWithImage(String id, String? posterUrl) => Movie(
-      id: id,
-      title: 'Movie $id',
-      overview: 'A sample movie overview',
-      posterUrl: posterUrl,
-    );
+  id: id,
+  title: 'Movie $id',
+  overview: 'A sample movie overview',
+  posterUrl: posterUrl,
+);
 
 class _TmdbController extends TmdbController {
   _TmdbController({
@@ -75,6 +76,7 @@ class _TmdbController extends TmdbController {
           items: [...current.items, _movie('next')],
           page: current.page + 1,
           hasMore: false,
+          loadMoreError: null,
         ),
       );
     }
@@ -96,9 +98,7 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     final container = ProviderContainer(
-      overrides: [
-        tmdbControllerProvider.overrideWith(() => controller),
-      ],
+      overrides: [tmdbControllerProvider.overrideWith(() => controller)],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -110,36 +110,58 @@ void main() {
     return container;
   }
 
-  testWidgets(
-    'shows loading, empty, and retryable error states',
-    (tester) async {
-      final gate = Completer<TmdbState>();
-      await pumpCatalog(tester, controller: _TmdbController(loadGate: gate));
-      await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  testWidgets('shows loading, empty, and retryable error states', (
+    tester,
+  ) async {
+    final gate = Completer<TmdbState>();
+    await pumpCatalog(tester, controller: _TmdbController(loadGate: gate));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      gate.complete(const TmdbState());
-      await tester.pumpAndSettle();
-      expect(find.text('No movies are available.'), findsOneWidget);
+    gate.complete(const TmdbState());
+    await tester.pumpAndSettle();
+    expect(find.text('No movies are available.'), findsOneWidget);
 
+    await tester.pumpWidget(const SizedBox.shrink());
+    final failed = _TmdbController(initialError: Exception('private detail'));
+    await pumpCatalog(tester, controller: failed);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Something went wrong. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('private detail'), findsNothing);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(failed.retryCalls, 1);
+    expect(find.text('No movies are available.'), findsOneWidget);
+  });
+
+  testWidgets('shows distinct TMDB connectivity and server error messages', (
+    tester,
+  ) async {
+    const failures = <(TmdbFailure, String)>[
+      (
+        TmdbFailure.connectivity(),
+        'Unable to reach movie service. Please check your internet connection and try again.',
+      ),
+      (
+        TmdbFailure.server(),
+        'The movie service encountered an error. Please try again later.',
+      ),
+    ];
+
+    for (final (failure, message) in failures) {
       await tester.pumpWidget(const SizedBox.shrink());
-      final failed = _TmdbController(
-        initialError: Exception('private detail'),
+      await pumpCatalog(
+        tester,
+        controller: _TmdbController(initialError: failure),
       );
-      await pumpCatalog(tester, controller: failed);
       await tester.pumpAndSettle();
-      expect(
-        find.text('Something went wrong. Please try again.'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('private detail'), findsNothing);
-
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(failed.retryCalls, 1);
-      expect(find.text('No movies are available.'), findsOneWidget);
-    },
-  );
+      expect(find.text(message), findsOneWidget);
+    }
+  });
 
   testWidgets('validates search and submits valid live search queries', (
     tester,
@@ -242,7 +264,7 @@ void main() {
       controller: _TmdbController(
         initialState: TmdbState(
           items: [
-            _movieWithImage('remote', 'https://example.invalid/movie.png')
+            _movieWithImage('remote', 'https://example.invalid/movie.png'),
           ],
         ),
       ),
