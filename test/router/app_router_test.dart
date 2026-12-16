@@ -2,9 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_project/models/catalog_item.dart';
 import 'package:flutter_project/providers/catalog_providers.dart';
 import 'package:flutter_project/providers/profile_provider.dart';
+import 'package:flutter_project/providers/tmdb_providers.dart';
 import 'package:flutter_project/router/app_router.dart';
 import 'package:flutter_project/screens/catalog_screen.dart';
 import 'package:flutter_project/screens/favorites_screen.dart';
@@ -12,6 +14,7 @@ import 'package:flutter_project/screens/item_details_screen.dart';
 import 'package:flutter_project/screens/setup_screen.dart';
 import 'package:flutter_project/screens/startup_screen.dart';
 import 'package:flutter_project/services/catalog_service.dart';
+import 'package:flutter_project/services/tmdb_service.dart';
 import 'package:flutter_project/widgets/app_shell.dart';
 
 class _TestProfileController extends ProfileController {
@@ -23,7 +26,16 @@ class _TestProfileController extends ProfileController {
   Future<ProfileState> build() => _initialFuture();
 }
 
+class _EmptyTmdbController extends TmdbController {
+  @override
+  Future<TmdbState> build() async => const TmdbState(hasMore: false);
+}
+
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   Widget buildTestApp(ProviderContainer container) {
     return UncontrolledProviderScope(
       container: container,
@@ -73,6 +85,7 @@ void main() {
             ),
           ),
         ),
+        tmdbControllerProvider.overrideWith(_EmptyTmdbController.new),
       ],
     );
     addTearDown(container.dispose);
@@ -86,7 +99,7 @@ void main() {
     final profile = container.read(profileProvider);
     container.read(profileProvider.notifier).state =
         const AsyncLoading<ProfileState>().copyWithPrevious(profile);
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(find.byType(FavoritesScreen), findsOneWidget);
     expect(find.byType(StartupScreen), findsNothing);
@@ -135,6 +148,7 @@ void main() {
                 () async => ProfileState(profileName: profileName),
               ),
             ),
+            tmdbControllerProvider.overrideWith(_EmptyTmdbController.new),
           ],
         );
         addTearDown(container.dispose);
@@ -168,6 +182,7 @@ void main() {
             ),
           ),
         ),
+        tmdbControllerProvider.overrideWith(_EmptyTmdbController.new),
       ],
     );
     addTearDown(container.dispose);
@@ -215,6 +230,9 @@ void main() {
           ),
         ),
         catalogItemProvider('99').overrideWith((ref) async => fetchedItem),
+        tmdbMovieProvider('99').overrideWith((ref) async {
+          throw const TmdbFailure.server();
+        }),
       ],
     );
     addTearDown(container.dispose);
@@ -248,6 +266,9 @@ void main() {
         catalogItemProvider('error').overrideWith((ref) async {
           throw Exception('Internal database details');
         }),
+        tmdbMovieProvider('error').overrideWith((ref) async {
+          throw Exception('TMDB connection details');
+        }),
       ],
     );
     addTearDown(container.dispose);
@@ -280,6 +301,9 @@ void main() {
         ),
         catalogItemProvider('failure').overrideWith((ref) async {
           throw const CatalogFailure.server(message: safeMessage);
+        }),
+        tmdbMovieProvider('failure').overrideWith((ref) async {
+          throw const TmdbFailure.connectivity();
         }),
       ],
     );

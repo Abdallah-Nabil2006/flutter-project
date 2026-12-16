@@ -18,11 +18,7 @@ const _savedMovie = Movie(
 );
 
 class _FavoritesController extends FavoritesController {
-  _FavoritesController(
-    this.initialIds, {
-    this.initialError,
-    this.loadGate,
-  });
+  _FavoritesController(this.initialIds, {this.initialError, this.loadGate});
 
   final Set<String> initialIds;
   final Object? initialError;
@@ -98,12 +94,11 @@ void main() {
     expect(find.text('You have not saved any favorites yet.'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    final failed =
-        _FavoritesController({}, initialError: Exception('private'));
+    final failed = _FavoritesController({}, initialError: Exception('private'));
     await pumpFavorites(tester, controller: failed, resolveItem: false);
     await tester.pumpAndSettle();
     expect(
-      find.text('Something went wrong. Please try again.'),
+      find.text('Unable to load favorites. Please try again.'),
       findsOneWidget,
     );
     await tester.tap(find.text('Retry'));

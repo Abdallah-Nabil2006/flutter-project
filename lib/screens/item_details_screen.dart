@@ -7,6 +7,8 @@ import '../models/movie.dart';
 import '../providers/catalog_providers.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/tmdb_providers.dart';
+import '../services/catalog_service.dart';
+import '../services/tmdb_service.dart';
 import '../widgets/catalog_state_view.dart';
 
 class ItemDetailsScreen extends ConsumerWidget {
@@ -55,30 +57,32 @@ class ItemDetailsScreen extends ConsumerWidget {
               child: SizedBox.shrink(),
             ),
           ),
-          error: (err, _) => Scaffold(
-            appBar: AppBar(title: const Text('Details')),
-            body: CatalogStateView(
-              isLoading: false,
-              isEmpty: false,
-              emptyMessage: '',
-              error: error,
-              onRetry: () {
-                ref.invalidate(tmdbMovieProvider(itemId));
-                ref.invalidate(catalogItemProvider(itemId));
-              },
-              child: const SizedBox.shrink(),
-            ),
-          ),
+          error: (err, _) {
+            final visibleError = switch (err) {
+              CatalogFailure() || TmdbFailure() => err,
+              _ => 'Unable to load item details. Please try again.',
+            };
+            return Scaffold(
+              appBar: AppBar(title: const Text('Details')),
+              body: CatalogStateView(
+                isLoading: false,
+                isEmpty: false,
+                emptyMessage: '',
+                error: visibleError,
+                onRetry: () {
+                  ref.invalidate(tmdbMovieProvider(itemId));
+                  ref.invalidate(catalogItemProvider(itemId));
+                },
+                child: const SizedBox.shrink(),
+              ),
+            );
+          },
         );
       },
     );
   }
 
-  Widget _buildMovieContent(
-    BuildContext context,
-    WidgetRef ref,
-    Movie movie,
-  ) {
+  Widget _buildMovieContent(BuildContext context, WidgetRef ref, Movie movie) {
     final favorites = ref.watch(favoritesProvider);
     final isFavorite = favorites.valueOrNull?.contains(movie.id) ?? false;
     final theme = Theme.of(context);
@@ -126,34 +130,35 @@ class ItemDetailsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Text(movie.title, style: theme.textTheme.headlineSmall),
-          if (movie.rating != null || movie.releaseDate?.isNotEmpty == true) ...[
+          if (movie.rating != null ||
+              movie.releaseDate?.isNotEmpty == true) ...[
             const SizedBox(height: 6),
             Wrap(
-                    spacing: 16,
-                    runSpacing: 4,
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                if (movie.rating != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (movie.rating != null)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.star,
-                              size: 20,
-                              color: theme.colorScheme.primary,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'TMDB score: ${movie.rating!.toStringAsFixed(1)} / 10',
-                              style: theme.textTheme.titleSmall,
-                            ),
-                          ],
-                        ),
-                      if (movie.releaseDate?.isNotEmpty == true)
-                        Text(
-                          'Release date: ${movie.releaseDate}',
-                          style: theme.textTheme.bodyMedium,
-                        ),
+                      Icon(
+                        Icons.star,
+                        size: 20,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'TMDB score: ${movie.rating!.toStringAsFixed(1)} / 10',
+                        style: theme.textTheme.titleSmall,
+                      ),
                     ],
+                  ),
+                if (movie.releaseDate?.isNotEmpty == true)
+                  Text(
+                    'Release date: ${movie.releaseDate}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+              ],
             ),
           ],
           if (category != null) ...[

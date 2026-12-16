@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/catalog_service.dart';
+import '../services/tmdb_service.dart';
 
 class CatalogStateView extends StatelessWidget {
   const CatalogStateView({
@@ -27,9 +28,12 @@ class CatalogStateView extends StatelessWidget {
     }
 
     if (error != null) {
-      final message = error is CatalogFailure
-          ? (error as CatalogFailure).message
-          : 'Something went wrong. Please try again.';
+      final message = switch (error) {
+        CatalogFailure(:final message) => message,
+        TmdbFailure(:final message) => message,
+        String message => message,
+        _ => 'Something went wrong. Please try again.',
+      };
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),

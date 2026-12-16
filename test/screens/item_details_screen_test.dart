@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_project/models/movie.dart';
+import 'package:flutter_project/providers/catalog_providers.dart';
 import 'package:flutter_project/providers/favorites_provider.dart';
 import 'package:flutter_project/providers/profile_provider.dart';
 import 'package:flutter_project/providers/tmdb_providers.dart';
@@ -72,12 +73,15 @@ void main() {
           if (attempts == 1) throw Exception('private service detail');
           return _movie;
         }),
+        catalogItemProvider('42').overrideWith((ref) async {
+          throw Exception('private fallback detail');
+        }),
       ],
     );
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Something went wrong. Please try again.'),
+      find.text('Unable to load item details. Please try again.'),
       findsOneWidget,
     );
     expect(find.textContaining('private service detail'), findsNothing);
