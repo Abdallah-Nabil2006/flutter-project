@@ -1,11 +1,20 @@
 /// Centralized application configuration constants.
 ///
 /// Holds public catalog API endpoints, pagination defaults, network timeouts,
-/// and local asset paths. No secrets or API keys are stored here.
+/// and local asset paths.
 class AppConfig {
   const AppConfig._();
 
-  static const String appName = 'Catalog Explorer';
+  static const String appName = 'Movie Explorer';
+
+  /// Base URL for TMDB API v3.
+  static const String tmdbBaseUrl = 'https://api.themoviedb.org/3';
+
+  /// Centralized TMDB API key supporting environment override.
+  static const String tmdbApiKey = String.fromEnvironment(
+    'TMDB_API_KEY',
+    defaultValue: 'ccdac1c375d898ef0ec9a0f533cc10c7',
+  );
 
   /// Base URL for the verified public DummyJSON Products REST API.
   static const String apiBaseUrl = 'https://dummyjson.com';

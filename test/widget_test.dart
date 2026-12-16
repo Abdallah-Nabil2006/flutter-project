@@ -7,7 +7,10 @@ import 'package:flutter_project/providers/profile_provider.dart';
 class _TestProfileController extends ProfileController {
   @override
   Future<ProfileState> build() async {
-    return const ProfileState(profileName: 'Test User');
+    return const ProfileState(
+      profileName: 'Test User',
+      isAuthenticated: true,
+    );
   }
 }
 

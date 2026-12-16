@@ -5,7 +5,7 @@ import 'core/config/app_config.dart';
 import 'core/theme/app_theme.dart';
 import 'router/app_router.dart';
 
-/// Root application widget configured with [AppTheme.lightTheme].
+/// Root application widget configured with [AppTheme.darkTheme].
 class CatalogApp extends ConsumerWidget {
   const CatalogApp({super.key});
 
@@ -16,7 +16,7 @@ class CatalogApp extends ConsumerWidget {
     return MaterialApp.router(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: AppTheme.darkTheme,
       routerConfig: router,
     );
   }

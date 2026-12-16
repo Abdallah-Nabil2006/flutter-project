@@ -1,21 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_project/models/movie.dart';
+import 'package:flutter_project/providers/favorites_provider.dart';
+import 'package:flutter_project/providers/profile_provider.dart';
+import 'package:flutter_project/providers/tmdb_providers.dart';
+import 'package:flutter_project/screens/item_details_screen.dart';
+import 'package:flutter_project/services/preference_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:flutter_project/models/catalog_item.dart';
-import 'package:flutter_project/providers/catalog_providers.dart';
-import 'package:flutter_project/providers/favorites_provider.dart';
-import 'package:flutter_project/providers/profile_provider.dart';
-import 'package:flutter_project/screens/item_details_screen.dart';
-import 'package:flutter_project/services/preference_store.dart';
-
-const _item = CatalogItem(
+const _movie = Movie(
   id: '42',
-  title: 'Test item',
-  description: 'Full item description',
-  category: 'books',
+  title: 'Test Movie',
+  overview: 'Full movie overview',
+  category: 'Action',
+  rating: 8.8,
+  releaseDate: '2026-03-14',
 );
 
 class _FakePreferenceStore extends PreferenceStore {
@@ -34,7 +35,7 @@ void main() {
   Future<ProviderContainer> pumpDetails(
     WidgetTester tester, {
     required String itemId,
-    CatalogItem? initialItem,
+    Movie? initialMovie,
     List<Override> overrides = const [],
     _FakePreferenceStore? preferenceStore,
   }) async {
@@ -51,7 +52,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          home: ItemDetailsScreen(itemId: itemId, initialItem: initialItem),
+          home: ItemDetailsScreen(itemId: itemId, initialMovie: initialMovie),
         ),
       ),
     );
@@ -66,57 +67,63 @@ void main() {
       tester,
       itemId: '42',
       overrides: [
-        catalogItemProvider('42').overrideWith((ref) async {
+        tmdbMovieProvider('42').overrideWith((ref) async {
           attempts++;
           if (attempts == 1) throw Exception('private service detail');
-          return _item;
+          return _movie;
         }),
       ],
     );
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Unable to load item details. Please try again.'),
+      find.text('Something went wrong. Please try again.'),
       findsOneWidget,
     );
     expect(find.textContaining('private service detail'), findsNothing);
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
-    expect(find.text('Test item'), findsWidgets);
+    expect(find.text('Test Movie'), findsWidgets);
     expect(attempts, 2);
-    expect(container.read(catalogItemProvider('42')).valueOrNull, _item);
+    expect(container.read(tmdbMovieProvider('42')).valueOrNull, _movie);
   });
 
-  testWidgets('shows loading while resolving an ID-only item', (tester) async {
-    final gate = Completer<CatalogItem>();
+  testWidgets('shows loading while resolving an ID-only movie', (tester) async {
+    final gate = Completer<Movie>();
     await pumpDetails(
       tester,
       itemId: '42',
-      overrides: [
-        catalogItemProvider('42').overrideWith((ref) => gate.future),
-      ],
+      overrides: [tmdbMovieProvider('42').overrideWith((ref) => gate.future)],
     );
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    gate.complete(_item);
+    gate.complete(_movie);
     await tester.pumpAndSettle();
-    expect(find.text('Test item'), findsWidgets);
+    expect(find.text('Test Movie'), findsWidgets);
   });
 
   testWidgets(
-    'uses the supplied route item and toggles persisted favorite state',
+    'uses the supplied route movie and toggles persisted favorite state',
     (tester) async {
       final preferenceStore = _FakePreferenceStore();
       final container = await pumpDetails(
         tester,
         itemId: '42',
-        initialItem: _item,
+        initialMovie: _movie,
         preferenceStore: preferenceStore,
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('books'), findsOneWidget);
+      expect(find.text('Action'), findsOneWidget);
+      expect(find.text('TMDB score: 8.8 / 10'), findsOneWidget);
+      expect(find.text('Release date: 2026-03-14'), findsOneWidget);
+      expect(find.text('Overview'), findsOneWidget);
+      expect(find.text('Add to favorites'), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(Image).first).height,
+        lessThanOrEqualTo(220),
+      );
       expect(
         find.byWidgetPredicate(
           (widget) => widget is Image && widget.image is AssetImage,
@@ -129,11 +136,12 @@ void main() {
       expect(container.read(favoritesProvider).value, {'42'});
       expect(preferenceStore.favoriteIds, {'42'});
       expect(find.byTooltip('Remove from favorites'), findsOneWidget);
+      expect(find.text('Remove from favorites'), findsOneWidget);
 
       await pumpDetails(
         tester,
         itemId: '42',
-        initialItem: _item,
+        initialMovie: _movie,
         preferenceStore: preferenceStore,
       );
       await tester.pumpAndSettle();

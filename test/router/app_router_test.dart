@@ -67,7 +67,10 @@ void main() {
       overrides: [
         profileProvider.overrideWith(
           () => _TestProfileController(
-            () async => const ProfileState(profileName: 'Khaled'),
+            () async => const ProfileState(
+              profileName: 'Khaled',
+              isAuthenticated: true,
+            ),
           ),
         ),
       ],
@@ -98,7 +101,10 @@ void main() {
             if (shouldFail) {
               throw Exception('Storage failure');
             }
-            return const ProfileState(profileName: 'Khaled');
+            return const ProfileState(
+              profileName: 'Khaled',
+              isAuthenticated: true,
+            );
           }),
         ),
       ],
@@ -156,7 +162,10 @@ void main() {
       overrides: [
         profileProvider.overrideWith(
           () => _TestProfileController(
-            () async => const ProfileState(profileName: 'Khaled'),
+            () async => const ProfileState(
+              profileName: 'Khaled',
+              isAuthenticated: true,
+            ),
           ),
         ),
       ],
@@ -199,7 +208,10 @@ void main() {
       overrides: [
         profileProvider.overrideWith(
           () => _TestProfileController(
-            () async => const ProfileState(profileName: 'Khaled'),
+            () async => const ProfileState(
+              profileName: 'Khaled',
+              isAuthenticated: true,
+            ),
           ),
         ),
         catalogItemProvider('99').overrideWith((ref) async => fetchedItem),
@@ -227,7 +239,10 @@ void main() {
       overrides: [
         profileProvider.overrideWith(
           () => _TestProfileController(
-            () async => const ProfileState(profileName: 'Khaled'),
+            () async => const ProfileState(
+              profileName: 'Khaled',
+              isAuthenticated: true,
+            ),
           ),
         ),
         catalogItemProvider('error').overrideWith((ref) async {
@@ -257,7 +272,10 @@ void main() {
       overrides: [
         profileProvider.overrideWith(
           () => _TestProfileController(
-            () async => const ProfileState(profileName: 'Khaled'),
+            () async => const ProfileState(
+              profileName: 'Khaled',
+              isAuthenticated: true,
+            ),
           ),
         ),
         catalogItemProvider('failure').overrideWith((ref) async {

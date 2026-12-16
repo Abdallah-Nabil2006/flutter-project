@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../models/catalog_item.dart';
+import '../models/movie.dart';
 import '../providers/profile_provider.dart';
 import '../screens/catalog_screen.dart';
 import '../screens/favorites_screen.dart';
@@ -14,7 +16,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref) {
     _subscription = ref.listen<AsyncValue<ProfileState>>(
       profileProvider,
-      (_, __) => notifyListeners(),
+      (previous, next) => notifyListeners(),
     );
   }
 
@@ -37,11 +39,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final profileAsync = ref.read(profileProvider);
       final location = state.matchedLocation;
 
-      final profileName = profileAsync.valueOrNull?.profileName?.trim();
-      final hasProfile = profileName != null && profileName.isNotEmpty;
+      final isAuthenticated =
+          profileAsync.valueOrNull?.isAuthenticated ?? false;
 
       if (profileAsync.isLoading || profileAsync.hasError) {
-        if (hasProfile &&
+        if (isAuthenticated &&
             location != '/' &&
             location != '/startup' &&
             location != '/setup') {
@@ -50,7 +52,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return location == '/startup' ? null : '/startup';
       }
 
-      if (!hasProfile) {
+      if (!isAuthenticated) {
         return location == '/setup' ? null : '/setup';
       }
 
@@ -97,15 +99,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
+        path: '/movie/:id',
+        name: 'movieDetails',
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          final extra = state.extra;
+          final movie = extra is Movie && extra.id == id ? extra : null;
+          return ItemDetailsScreen(
+            itemId: id,
+            initialMovie: movie,
+          );
+        },
+      ),
+      GoRoute(
         path: '/item/:id',
         name: 'itemDetails',
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           final extra = state.extra;
           final item = extra is CatalogItem && extra.id == id ? extra : null;
+          final movie = extra is Movie && extra.id == id ? extra : null;
           return ItemDetailsScreen(
             itemId: id,
             initialItem: item,
+            initialMovie: movie,
           );
         },
       ),

@@ -1,20 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_project/models/movie.dart';
+import 'package:flutter_project/providers/favorites_provider.dart';
+import 'package:flutter_project/providers/tmdb_providers.dart';
+import 'package:flutter_project/screens/favorites_screen.dart';
+import 'package:flutter_project/services/tmdb_service.dart';
+import 'package:flutter_project/widgets/movie_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:flutter_project/models/catalog_item.dart';
-import 'package:flutter_project/providers/catalog_providers.dart';
-import 'package:flutter_project/providers/favorites_provider.dart';
-import 'package:flutter_project/screens/favorites_screen.dart';
-import 'package:flutter_project/services/catalog_service.dart';
-import 'package:flutter_project/widgets/catalog_item_card.dart';
-
-const _item = CatalogItem(
+const _savedMovie = Movie(
   id: 'saved-1',
-  title: 'Saved item',
-  description: 'A saved description',
+  title: 'Saved movie',
+  overview: 'A saved movie overview',
+  rating: 9.0,
 );
 
 class _FavoritesController extends FavoritesController {
@@ -65,9 +65,9 @@ void main() {
       favoritesProvider.overrideWith(() => controller),
       favoritesSaveErrorProvider.overrideWith((ref) => saveError),
       if (resolveItem)
-        catalogItemProvider('saved-1').overrideWith((ref) async {
-          if (failItem) throw const CatalogFailure.server();
-          return _item;
+        tmdbMovieProvider('saved-1').overrideWith((ref) async {
+          if (failItem) throw const TmdbFailure.server();
+          return _savedMovie;
         }),
     ];
     final container = ProviderContainer(overrides: overrides);
@@ -98,7 +98,8 @@ void main() {
     expect(find.text('You have not saved any favorites yet.'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    final failed = _FavoritesController({}, initialError: Exception('private'));
+    final failed =
+        _FavoritesController({}, initialError: Exception('private'));
     await pumpFavorites(tester, controller: failed, resolveItem: false);
     await tester.pumpAndSettle();
     expect(
@@ -122,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ListView), findsOneWidget);
-    expect(find.text('Saved item'), findsOneWidget);
+    expect(find.text('Saved movie'), findsOneWidget);
     expect(
       find.text('Unable to update favorites. Please try again.'),
       findsOneWidget,
@@ -142,7 +143,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(GridView), findsOneWidget);
-    expect(find.byType(CatalogItemCard), findsOneWidget);
+    expect(find.byType(MovieCard), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -158,7 +159,7 @@ void main() {
 
     expect(
       find.text(
-        'The catalog service encountered an error. Please try again later.',
+        'The movie service encountered an error. Please try again later.',
       ),
       findsOneWidget,
     );

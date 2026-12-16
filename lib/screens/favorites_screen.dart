@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/movie.dart';
 import '../providers/catalog_providers.dart';
 import '../providers/favorites_provider.dart';
-import '../services/catalog_service.dart';
-import '../widgets/catalog_item_card.dart';
+import '../providers/tmdb_providers.dart';
+import '../services/tmdb_service.dart';
 import '../widgets/catalog_state_view.dart';
+import '../widgets/movie_card.dart';
 
 class FavoritesScreen extends ConsumerWidget {
   const FavoritesScreen({super.key});
@@ -44,7 +46,7 @@ class FavoritesScreen extends ConsumerWidget {
                 isLoading: false,
                 isEmpty: false,
                 emptyMessage: '',
-                error: error is CatalogFailure
+                error: error is TmdbFailure
                     ? error
                     : 'Unable to load favorites. Please try again.',
                 onRetry: () =>
@@ -79,7 +81,7 @@ class FavoritesScreen extends ConsumerWidget {
                         crossAxisCount: columns,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 0.78,
+                        childAspectRatio: 0.68,
                       ),
                       itemCount: ids.length,
                       itemBuilder: (context, index) => _FavoriteItem(
@@ -105,57 +107,110 @@ class _FavoriteItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final item = ref.watch(catalogItemProvider(itemId));
-    return item.when(
+    final movieAsync = ref.watch(tmdbMovieProvider(itemId));
+
+    return movieAsync.when(
       loading: () => const Card(
         child: SizedBox(
           height: 110,
           child: Center(child: CircularProgressIndicator()),
         ),
       ),
-      error: (error, _) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              const Icon(Icons.broken_image_outlined),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      error is CatalogFailure
-                          ? error.message
-                          : 'Unable to load this favorite.',
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
+      error: (error, _) {
+        // Fallback to catalogItemProvider if movie fails
+        final catalogItemAsync = ref.watch(catalogItemProvider(itemId));
+        return catalogItemAsync.when(
+          loading: () => const Card(
+            child: SizedBox(
+              height: 110,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ),
+          error: (err, _) => Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  const Icon(Icons.broken_image_outlined),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          error is TmdbFailure
+                              ? error.message
+                              : 'Unable to load this favorite.',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            ref.invalidate(tmdbMovieProvider(itemId));
+                            ref.invalidate(catalogItemProvider(itemId));
+                          },
+                          child: const Text('Retry'),
+                        ),
+                      ],
                     ),
-                    TextButton(
-                      onPressed: () =>
-                          ref.invalidate(catalogItemProvider(itemId)),
-                      child: const Text('Retry'),
+                  ),
+                  IconButton(
+                    tooltip: 'Remove from favorites',
+                    onPressed: () => ref
+                        .read(favoritesProvider.notifier)
+                        .toggleFavorite(itemId),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          data: (catalogItem) => compact
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: MovieCard(
+                        movie: Movie.fromCatalogItem(catalogItem),
+                        compact: true,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Remove from favorites',
+                      onPressed: () => ref
+                          .read(favoritesProvider.notifier)
+                          .toggleFavorite(itemId),
+                      icon: const Icon(Icons.favorite),
+                    ),
+                  ],
+                )
+              : Stack(
+                  children: [
+                    MovieCard(movie: Movie.fromCatalogItem(catalogItem)),
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Material(
+                        color: Theme.of(context).colorScheme.surface,
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: 'Remove from favorites',
+                          onPressed: () => ref
+                              .read(favoritesProvider.notifier)
+                              .toggleFavorite(itemId),
+                          icon: const Icon(Icons.favorite),
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: 'Remove from favorites',
-                onPressed: () => ref
-                    .read(favoritesProvider.notifier)
-                    .toggleFavorite(itemId),
-                icon: const Icon(Icons.delete_outline),
-              ),
-            ],
-          ),
-        ),
-      ),
-      data: (catalogItem) => compact
+        );
+      },
+      data: (movie) => compact
           ? Row(
               children: [
                 Expanded(
-                  child: CatalogItemCard(item: catalogItem, compact: true),
+                  child: MovieCard(movie: movie, compact: true),
                 ),
                 IconButton(
                   tooltip: 'Remove from favorites',
@@ -168,7 +223,7 @@ class _FavoriteItem extends ConsumerWidget {
             )
           : Stack(
               children: [
-                CatalogItemCard(item: catalogItem),
+                MovieCard(movie: movie),
                 Positioned(
                   top: 8,
                   right: 8,
