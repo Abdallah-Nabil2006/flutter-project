@@ -38,19 +38,17 @@ TMDB هو مصدر الأفلام الأساسي. ما زالت نماذج وخ�
 
 ## لقطات الشاشة
 
-أضف صور التطبيق إلى مجلد `screenshots/` وحدّث الروابط التالية:
-
 ![شاشة الأفلام](screenshots/movies-screen.png)
 
 ![تفاصيل الفيلم والمفضلة](screenshots/movie-details.png)
 
 ## إصدار APK
 
-ضع ملف الإصدار هنا بعد بنائه:
+يمكنك تحميل أحدث إصدار من التطبيق (Release APK) عبر صفحة الإصدارات على GitHub:
 
-[تحميل Movie Explorer APK](releases/movie-explorer.apk)
+[تحميل Movie Explorer APK من GitHub Releases](https://github.com/Abdallah-Nabil2006/flutter-project/releases)
 
-لبناء APK للإصدار:
+لبناء APK للإصدار محليًا:
 
 ```shell
 flutter build apk --release

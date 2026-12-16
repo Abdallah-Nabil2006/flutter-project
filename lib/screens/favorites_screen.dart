@@ -187,7 +187,7 @@ class _FavoriteItem extends ConsumerWidget {
                     MovieCard(movie: Movie.fromCatalogItem(catalogItem)),
                     Positioned(
                       top: 8,
-                      right: 8,
+                      left: 8,
                       child: Material(
                         color: Theme.of(context).colorScheme.surface,
                         shape: const CircleBorder(),
@@ -222,7 +222,7 @@ class _FavoriteItem extends ConsumerWidget {
                 MovieCard(movie: movie),
                 Positioned(
                   top: 8,
-                  right: 8,
+                  left: 8,
                   child: Material(
                     color: Theme.of(context).colorScheme.surface,
                     shape: const CircleBorder(),
