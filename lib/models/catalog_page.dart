@@ -92,8 +92,7 @@ class CatalogPage {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(Object.hashAll(items), page, hasMore, total);
+  int get hashCode => Object.hash(Object.hashAll(items), page, hasMore, total);
 
   @override
   String toString() {

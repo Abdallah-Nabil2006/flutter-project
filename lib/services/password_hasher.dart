@@ -29,7 +29,8 @@ class PasswordHasher {
 
     var difference = 0;
     for (var index = 0; index < actualHash.length; index++) {
-      difference |= actualHash.codeUnitAt(index) ^ expectedHash.codeUnitAt(index);
+      difference |=
+          actualHash.codeUnitAt(index) ^ expectedHash.codeUnitAt(index);
     }
     return difference == 0;
   }
@@ -60,7 +61,8 @@ class PasswordHasher {
       final words = Uint32List(64);
       for (var index = 0; index < 16; index++) {
         final offset = blockOffset + index * 4;
-        words[index] = (bytes[offset] << 24) |
+        words[index] =
+            (bytes[offset] << 24) |
             (bytes[offset + 1] << 16) |
             (bytes[offset + 2] << 8) |
             bytes[offset + 3];
@@ -69,17 +71,16 @@ class PasswordHasher {
       for (var index = 16; index < 64; index++) {
         final previous15 = words[index - 15];
         final previous2 = words[index - 2];
-        final sigma0 = _rotateRight(previous15, 7) ^
+        final sigma0 =
+            _rotateRight(previous15, 7) ^
             _rotateRight(previous15, 18) ^
             (previous15 >>> 3);
-        final sigma1 = _rotateRight(previous2, 17) ^
+        final sigma1 =
+            _rotateRight(previous2, 17) ^
             _rotateRight(previous2, 19) ^
             (previous2 >>> 10);
-        words[index] = (words[index - 16] +
-                sigma0 +
-                words[index - 7] +
-                sigma1) &
-            _mask;
+        words[index] =
+            (words[index - 16] + sigma0 + words[index - 7] + sigma1) & _mask;
       }
 
       var a = hash[0];
@@ -96,8 +97,7 @@ class PasswordHasher {
             _rotateRight(e, 6) ^ _rotateRight(e, 11) ^ _rotateRight(e, 25);
         final choose = (e & f) ^ ((~e) & g);
         final temporary1 =
-            (h + sum1 + choose + _roundConstants[index] + words[index]) &
-                _mask;
+            (h + sum1 + choose + _roundConstants[index] + words[index]) & _mask;
         final sum0 =
             _rotateRight(a, 2) ^ _rotateRight(a, 13) ^ _rotateRight(a, 22);
         final majority = (a & b) ^ (a & c) ^ (b & c);

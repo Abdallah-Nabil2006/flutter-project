@@ -49,8 +49,8 @@ class _FakePreferenceStore extends PreferenceStore {
     required String emailOrContact,
     required String password,
   }) async {
-    authenticated = savedContact?.toLowerCase() ==
-            emailOrContact.trim().toLowerCase() &&
+    authenticated =
+        savedContact?.toLowerCase() == emailOrContact.trim().toLowerCase() &&
         savedPassword == password;
     return authenticated;
   }
@@ -92,7 +92,10 @@ void main() {
   }
 
   Future<void> enterSignUpDetails(WidgetTester tester) async {
-    await tester.enterText(find.byKey(const ValueKey('profile-name')), 'Mohammed');
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-name')),
+      'Mohammed',
+    );
     await tester.enterText(
       find.byKey(const ValueKey('profile-contact')),
       'mohammed@example.com',
@@ -112,7 +115,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Please enter your profile name'), findsOneWidget);
-    expect(find.text('Please enter your email or contact number'), findsOneWidget);
+    expect(
+      find.text('Please enter your email or contact number'),
+      findsOneWidget,
+    );
     expect(find.text('Please enter a password'), findsOneWidget);
     expect(store.saveCount, 0);
   });
@@ -123,7 +129,10 @@ void main() {
       find.byKey(const ValueKey('profile-name')),
       'Mohammed',
     );
-    await tester.enterText(find.byKey(const ValueKey('profile-contact')), 'bad');
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-contact')),
+      'bad',
+    );
     await tester.enterText(
       find.byKey(const ValueKey('profile-password')),
       'secret12',
@@ -139,7 +148,9 @@ void main() {
     expect(store.saveCount, 0);
   });
 
-  testWidgets('creates an account and continues to the catalog', (tester) async {
+  testWidgets('creates an account and continues to the catalog', (
+    tester,
+  ) async {
     await pumpSetupScreen(tester);
     await enterSignUpDetails(tester);
 
@@ -192,7 +203,9 @@ void main() {
     expect(find.byType(CatalogScreen), findsOneWidget);
   });
 
-  testWidgets('sign in verifies the saved contact and password', (tester) async {
+  testWidgets('sign in verifies the saved contact and password', (
+    tester,
+  ) async {
     store
       ..savedName = 'Mohammed'
       ..savedContact = 'mohammed@example.com'
@@ -212,7 +225,10 @@ void main() {
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Email/contact or password is incorrect.'), findsOneWidget);
+    expect(
+      find.text('Email/contact or password is incorrect.'),
+      findsOneWidget,
+    );
     expect(find.byType(SetupScreen), findsOneWidget);
 
     await tester.enterText(

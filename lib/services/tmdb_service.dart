@@ -6,12 +6,7 @@ import '../models/movie.dart';
 import '../models/movies_page.dart';
 
 /// Categories of failures surfaced by [TmdbService].
-enum TmdbFailureType {
-  connectivity,
-  server,
-  invalidResponse,
-  cancelled,
-}
+enum TmdbFailureType { connectivity, server, invalidResponse, cancelled }
 
 /// Typed, user-safe failure returned when TMDB requests fail.
 @immutable
@@ -24,14 +19,9 @@ class TmdbFailure implements Exception {
   });
 
   const TmdbFailure.connectivity({
-    String message =
-        'Unable to reach movie service. Please check your internet connection and try again.',
+    String message = 'Unable to reach movie service. Please check your internet connection and try again.',
     Object? cause,
-  }) : this(
-         type: TmdbFailureType.connectivity,
-         message: message,
-         cause: cause,
-       );
+  }) : this(type: TmdbFailureType.connectivity, message: message, cause: cause);
 
   const TmdbFailure.server({
     String message =
@@ -58,11 +48,7 @@ class TmdbFailure implements Exception {
   const TmdbFailure.cancelled({
     String message = 'The movie request was cancelled.',
     Object? cause,
-  }) : this(
-         type: TmdbFailureType.cancelled,
-         message: message,
-         cause: cause,
-       );
+  }) : this(type: TmdbFailureType.cancelled, message: message, cause: cause);
 
   final TmdbFailureType type;
   final String message;
@@ -76,14 +62,11 @@ class TmdbFailure implements Exception {
 
 /// Service handling API communication for TMDB Movie Explorer.
 class TmdbService {
-  TmdbService({
-    Dio? dio,
-    String? baseUrl,
-    String? apiKey,
-  })  : _dio = dio ?? Dio(),
-        _ownsDio = dio == null,
-        _baseUrl = baseUrl ?? AppConfig.tmdbBaseUrl,
-        _apiKey = apiKey ?? AppConfig.tmdbApiKey {
+  TmdbService({Dio? dio, String? baseUrl, String? apiKey})
+    : _dio = dio ?? Dio(),
+      _ownsDio = dio == null,
+      _baseUrl = baseUrl ?? AppConfig.tmdbBaseUrl,
+      _apiKey = apiKey ?? AppConfig.tmdbApiKey {
     _dio.options
       ..baseUrl = _baseUrl
       ..connectTimeout = AppConfig.connectTimeout
@@ -151,14 +134,9 @@ class TmdbService {
   }
 
   /// Fetches details for a single movie by ID.
-  Future<Movie> fetchMovieDetails(
-    String id, {
-    CancelToken? cancelToken,
-  }) async {
+  Future<Movie> fetchMovieDetails(String id, {CancelToken? cancelToken}) async {
     try {
-      final queryParams = <String, dynamic>{
-        'api_key': _effectiveApiKey,
-      };
+      final queryParams = <String, dynamic>{'api_key': _effectiveApiKey};
 
       final response = await _dio.get<Map<String, dynamic>>(
         '/movie/$id',
@@ -200,10 +178,7 @@ class TmdbService {
           cause: error,
         );
       }
-      return TmdbFailure.server(
-        statusCode: statusCode,
-        cause: error,
-      );
+      return TmdbFailure.server(statusCode: statusCode, cause: error);
     }
     return TmdbFailure.connectivity(cause: error);
   }

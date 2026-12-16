@@ -105,10 +105,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final id = state.pathParameters['id'] ?? '';
           final extra = state.extra;
           final movie = extra is Movie && extra.id == id ? extra : null;
-          return ItemDetailsScreen(
-            itemId: id,
-            initialMovie: movie,
-          );
+          return ItemDetailsScreen(itemId: id, initialMovie: movie);
         },
       ),
       GoRoute(

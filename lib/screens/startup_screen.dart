@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../providers/profile_provider.dart';
 
 class StartupScreen extends ConsumerWidget {
@@ -27,11 +28,7 @@ class StartupScreen extends ConsumerWidget {
               error: (error, _) => Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.error_outline,
-                    size: 48,
-                    color: colorScheme.error,
-                  ),
+                  Icon(Icons.error_outline, size: 48, color: colorScheme.error),
                   const SizedBox(height: 16),
                   const Text(
                     'Failed to initialize profile.',

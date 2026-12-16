@@ -47,13 +47,15 @@ class Movie {
       );
     }
 
-    final overview =
-        _parseOptionalText(json['overview'] ?? json['description']);
+    final overview = _parseOptionalText(
+      json['overview'] ?? json['description'],
+    );
     final posterUrl = _parsePosterUrl(json);
     final backdropUrl = _parseBackdropUrl(json);
     final rating = _parseRating(json['vote_average'] ?? json['rating']);
-    final releaseDate =
-        _parseNonEmptyString(json['release_date'] ?? json['first_air_date']);
+    final releaseDate = _parseNonEmptyString(
+      json['release_date'] ?? json['first_air_date'],
+    );
     final category = _parseNonEmptyString(json['category']);
 
     return Movie(

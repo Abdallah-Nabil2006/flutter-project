@@ -15,8 +15,7 @@ final tmdbMovieProvider = FutureProvider.family<Movie, String>((ref, id) {
   return service.fetchMovieDetails(id);
 });
 
-final tmdbControllerProvider =
-    AsyncNotifierProvider<TmdbController, TmdbState>(
+final tmdbControllerProvider = AsyncNotifierProvider<TmdbController, TmdbState>(
   TmdbController.new,
 );
 
@@ -90,9 +89,7 @@ class TmdbController extends AsyncNotifier<TmdbState> {
     if (validationError != null) {
       final current = state.valueOrNull;
       if (current != null) {
-        state = AsyncData(
-          current.copyWith(searchError: validationError),
-        );
+        state = AsyncData(current.copyWith(searchError: validationError));
       }
       return;
     }
@@ -134,10 +131,7 @@ class TmdbController extends AsyncNotifier<TmdbState> {
     final requestId = _requestId;
 
     state = AsyncData(
-      current.copyWith(
-        isLoadingMore: true,
-        loadMoreError: null,
-      ),
+      current.copyWith(isLoadingMore: true, loadMoreError: null),
     );
 
     try {
@@ -154,16 +148,11 @@ class TmdbController extends AsyncNotifier<TmdbState> {
       if (latest == null) return;
 
       final existingIds = latest.items.map((item) => item.id).toSet();
-      final newItems = result.items.where(
-        (item) => existingIds.add(item.id),
-      );
+      final newItems = result.items.where((item) => existingIds.add(item.id));
 
       state = AsyncData(
         latest.copyWith(
-          items: List.unmodifiable([
-            ...latest.items,
-            ...newItems,
-          ]),
+          items: List.unmodifiable([...latest.items, ...newItems]),
           page: result.page,
           hasMore: result.hasMore,
           isLoadingMore: false,

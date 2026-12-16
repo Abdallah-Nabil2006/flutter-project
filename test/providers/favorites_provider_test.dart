@@ -34,9 +34,7 @@ void main() {
   setUp(() {
     fakeStore = FakePreferenceStore();
     container = ProviderContainer(
-      overrides: [
-        preferenceStoreProvider.overrideWithValue(fakeStore),
-      ],
+      overrides: [preferenceStoreProvider.overrideWithValue(fakeStore)],
     );
   });
 

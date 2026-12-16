@@ -7,10 +7,7 @@ import 'package:flutter_project/providers/profile_provider.dart';
 class _TestProfileController extends ProfileController {
   @override
   Future<ProfileState> build() async {
-    return const ProfileState(
-      profileName: 'Test User',
-      isAuthenticated: true,
-    );
+    return const ProfileState(profileName: 'Test User', isAuthenticated: true);
   }
 }
 
@@ -20,9 +17,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          profileProvider.overrideWith(_TestProfileController.new),
-        ],
+        overrides: [profileProvider.overrideWith(_TestProfileController.new)],
         child: const MyApp(),
       ),
     );

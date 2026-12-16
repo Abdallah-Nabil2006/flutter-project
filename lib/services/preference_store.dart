@@ -49,7 +49,8 @@ class PreferenceStore {
     final storedPassword = prefs.getString(_passwordKey);
     final storedSalt = prefs.getString(_passwordSaltKey);
     final name = prefs.getString(_profileNameKey);
-    final accountMatches = storedContact != null &&
+    final accountMatches =
+        storedContact != null &&
         storedContact.trim().toLowerCase() ==
             emailOrContact.trim().toLowerCase() &&
         name != null &&
@@ -63,8 +64,7 @@ class PreferenceStore {
         credentialsMatch = PasswordHasher.verifyPassword(
           password: password,
           salt: storedSalt,
-          expectedHash:
-              storedPassword.substring(_passwordHashPrefix.length),
+          expectedHash: storedPassword.substring(_passwordHashPrefix.length),
         );
       } else if (storedPassword == password) {
         credentialsMatch = true;
