@@ -10,11 +10,18 @@ class AppConfig {
   /// Base URL for TMDB API v3.
   static const String tmdbBaseUrl = 'https://api.themoviedb.org/3';
 
-  /// Centralized TMDB API key supporting environment override.
-  static const String tmdbApiKey = String.fromEnvironment(
-    'TMDB_API_KEY',
-    defaultValue: 'ccdac1c375d898ef0ec9a0f533cc10c7',
-  );
+  /// TMDB API key, injected at build/run time — never commit a real key.
+  ///
+  /// Run with:
+  ///   flutter run --dart-define=TMDB_API_KEY=YOUR_KEY_HERE
+  ///
+  /// Build a release APK with:
+  ///   flutter build apk --release --dart-define=TMDB_API_KEY=YOUR_KEY_HERE
+  ///
+  /// Without the define the key is empty and TMDB requests fail with a
+  /// clear "invalid or missing API key" error instead of silently using
+  /// a committed credential.
+  static const String tmdbApiKey = String.fromEnvironment('TMDB_API_KEY');
 
   /// Base URL for the verified public DummyJSON Products REST API.
   static const String apiBaseUrl = 'https://dummyjson.com';
